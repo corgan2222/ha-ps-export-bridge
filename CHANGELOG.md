@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0
+
+- New name: **PS Export Bridge**, domain `ps_export_bridge` (was `ha_ps5`). The repository is now
+  `corgan2222/ha-ps-export-bridge`, the payload `corgan2222/ps-export-bridge`, the cards
+  `corgan2222/lovelace-ps-export-bridge-card`.
+- What to do: remove the old `ha_ps5` integration (its entry, then the repository in HACS), add PS Export Bridge,
+  and pair again with a code from the payload's web page. Entity IDs now start with `ps_export_bridge`
+  (`sensor.ps_export_bridge_temperature`); automations and dashboards that name `ha_ps5_…` entities need the new
+  names. The action is `ps_export_bridge.start_game`.
+- Needs the PS Export Bridge payload 0.48.0 or newer: the headers are `X-PS-Export-Bridge` and
+  `X-PS-Export-Bridge-Token`, and discovery looks for `_ps-bridge._tcp`.
+- The account's `source` attribute says `ps_export_bridge` where it said `ps5-ha`.
+- The cards are served as `/ps_export_bridge/ps-export-bridge-card.js`; the blueprints moved to
+  `blueprints/automation/ps-export-bridge/` without the `ps5_` in their file names.
+- Bronze on Home Assistant's quality scale: a refused token stops setup and asks for a new code (reauthentication),
+  config flow tests and CI (hassfest, HACS validation, the tests). `quality_scale.yaml` lists where the integration
+  stands.
+
 ## 0.6.3
 
 - Pictures (game art, trophy icons, game icons) and the game names in the media browser load when ps5-ha's web page
