@@ -1,5 +1,5 @@
-"""Draws the integration's brand images (custom_components/ha_ps5/brand/icon.png, logo.png and their
-@2x) without any library: the same mark as the favicon of ps5-ha's web page (web/index.html), a cyan-to-violet
+"""Draws the integration's brand images (custom_components/ps_export_bridge/brand/icon.png, logo.png and their
+@2x) without any library: the same mark as the favicon of the payload's web page (web/index.html), a cyan-to-violet
 chevron and dot on a dark rounded square. Our own drawing, no console maker's logo.
 
     python tools/make_brand.py
@@ -10,7 +10,7 @@ import struct
 import zlib
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "custom_components" / "ha_ps5" / "brand"
+OUT = Path(__file__).resolve().parent.parent / "custom_components" / "ps_export_bridge" / "brand"
 CYAN, VIOLET, DARK = (0x38, 0xE1, 0xFF), (0x8B, 0x5C, 0xF6), (0x0B, 0x10, 0x20)
 U = 1 / 64  # the favicon's viewBox is 64 x 64
 

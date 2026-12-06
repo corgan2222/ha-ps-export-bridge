@@ -36,7 +36,7 @@ class Ps5Button(Ps5Entity, ButtonEntity):
 
     async def async_press(self) -> None:
         try:
-            # "PRESS", as Home Assistant's MQTT button sends it: ps5-ha takes nothing else as a press.
+            # "PRESS", as Home Assistant's MQTT button sends it: the payload takes nothing else as a press.
             await post(self.hass, self.coordinator.host, f"/api/command/{self._action}", "PRESS")
         except ConsoleError as err:
             raise HomeAssistantError(str(err)) from err

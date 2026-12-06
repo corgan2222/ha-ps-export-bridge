@@ -29,7 +29,7 @@ async def async_get_media_source(hass: HomeAssistant) -> Ps5MediaSource:
 
 
 def _url(entry_id: str, kind: str, path: str) -> str:
-    return f"/api/ha_ps5/{entry_id}/{kind}/{quote(path)}"
+    return f"/api/ps_export_bridge/{entry_id}/{kind}/{quote(path)}"
 
 
 class Ps5MediaSource(MediaSource):
@@ -52,8 +52,8 @@ class Ps5MediaSource(MediaSource):
         return entry
 
     def _game(self, title_id: str, names: dict | None = None) -> tuple[str, str | None]:
-        """A game's name and picture from its entity image.<prefix>_game_<title id>, sent by ps5-ha over MQTT."""
-        # A game's entity is named after its title ID or, when ps5-ha knows it by its trophy set only, after the
+        """A game's name and picture from its entity image.<prefix>_game_<title id>, sent by the payload over MQTT."""
+        # A game's entity is named after its title ID or, when the payload knows it by its trophy set only, after the
         # set; its attribute title_id says which title it is either way.
         wanted = f"_game_{title_id.lower()}"
         for state in self.hass.states.async_all("image"):
@@ -62,7 +62,7 @@ class Ps5MediaSource(MediaSource):
                 continue
             if state.entity_id.endswith(wanted) or (title_id and state.attributes.get("title_id") == title_id):
                 return state.attributes.get("name") or title_id, state.attributes.get("entity_picture")
-        # Not sent to Home Assistant: ps5-ha's list of the account's games still knows its name.
+        # Not sent to Home Assistant: the payload's list of the account's games still knows its name.
         if names and title_id in names:
             return names[title_id]
         return title_id or "Other", None
@@ -109,9 +109,9 @@ class Ps5MediaSource(MediaSource):
         try:
             return await console.items()
         except ConsoleAuthError as err:
-            raise BrowseError("The console refused the token: copy it again from ps5-ha's web page.") from err
+            raise BrowseError("The console refused the token: copy it again from the payload's web page.") from err
         except ConsoleError as err:
-            raise BrowseError("The PS5 is off or ps5-ha does not run on it.") from err
+            raise BrowseError("The PS5 is off or the payload does not run on it.") from err
 
     async def _console(self, entry_id: str) -> BrowseMediaSource:
         entry = self._entry(entry_id)

@@ -1,9 +1,9 @@
-"""What the integration asks ps5-ha for, each on its own schedule.
+"""What the integration asks the payload for, each on its own schedule.
 
 - Ps5Coordinator: /api/state every 10 s, for the direct way's live values.
 - ExtrasCoordinator: /api/ha/extras every 30 s (newest trophy, the running game's trophies, trophy history, the
   titles to choose from and the chosen one), for the direct way.
-- EventsCoordinator: /api/ha/events every 5 s, the download and storage events ps5-ha also sends over MQTT.
+- EventsCoordinator: /api/ha/events every 5 s, the download and storage events the payload also sends over MQTT.
 - CapturesCoordinator: the media server's list every 10 minutes, for the captures sensor in both ways.
 """
 
@@ -28,23 +28,23 @@ from .names import own_names
 _LOGGER = logging.getLogger(__name__)
 
 
-# The token each console paired with, by address: ps5-ha takes it as login when its web page has a password.
+# The token each console paired with, by address: the payload takes it as login when its web page has a password.
 TOKENS: dict[str, str] = {}
 
 
 def headers(host: str) -> dict[str, str]:
-    """What every request to ps5-ha's web API carries."""
-    return {"X-PS5-HA": "1", TOKEN_HEADER: TOKENS.get(host, "")}
+    """What every request to the payload's web API carries."""
+    return {"X-PS-Export-Bridge": "1", TOKEN_HEADER: TOKENS.get(host, "")}
 
 
 async def get_json(hass: HomeAssistant, host: str, path: str, timeout: float = 10) -> Any:
-    """GET one of ps5-ha's web API answers; UpdateFailed when the console does not answer."""
+    """GET one of the payload's web API answers; UpdateFailed when the console does not answer."""
     session = async_get_clientsession(hass)
     try:
         async with session.get(f"http://{host}:{WEB_PORT}{path}", headers=headers(host),
                                timeout=aiohttp.ClientTimeout(total=timeout)) as answer:
             if answer.status == 401:
-                # ps5-ha has a web page password and refused the token: pairing again gives a new one.
+                # The payload has a web page password and refused the token: pairing again gives a new one.
                 raise ConfigEntryAuthFailed(f"{path}: the console refused the token")
             if answer.status != 200:
                 raise UpdateFailed(f"{path}: the console answered {answer.status}")
@@ -55,7 +55,7 @@ async def get_json(hass: HomeAssistant, host: str, path: str, timeout: float = 1
 
 
 async def post(hass: HomeAssistant, host: str, path: str, body: str) -> None:
-    """A command to ps5-ha (/api/command/<action>), as MQTT would carry it."""
+    """A command to the payload (/api/command/<action>), as MQTT would carry it."""
     session = async_get_clientsession(hass)
     try:
         async with session.post(f"http://{host}:{WEB_PORT}{path}", data=body.encode(), headers=headers(host),
@@ -129,7 +129,7 @@ class GamesCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
 
 class EventsCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
-    """The events ps5-ha kept since the last look (/api/ha/events/<n>): [{"seq", "object", "payload"}]. The first
+    """The events the payload kept since the last look (/api/ha/events/<n>): [{"seq", "object", "payload"}]. The first
     look only learns where the list stands, so a restart does not fire old events again."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, host: str, prefix: str) -> None:
@@ -142,7 +142,7 @@ class EventsCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         data = await get_json(self.hass, self.host, f"/api/ha/events/{self._seq or 0}", 8)
         newest = int(data.get("seq") or 0)
         if self._seq is not None and newest < self._seq:
-            # ps5-ha started again and counts from 1: everything it kept since then is new.
+            # The payload started again and counts from 1: everything it kept since then is new.
             data = await get_json(self.hass, self.host, "/api/ha/events/0", 8)
             newest = int(data.get("seq") or 0)
         first, self._seq = self._seq is None, newest

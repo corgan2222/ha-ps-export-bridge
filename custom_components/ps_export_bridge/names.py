@@ -1,14 +1,14 @@
 """Entity names per console, without Home Assistant imports so tests can load this file on its own.
 
-The first console's entities are sensor.ha_ps5_temperature and so on; each further console gets the end of its
-console ID in the prefix (sensor.ha_ps5_0a1b_temperature). The prefix is chosen once and kept in the entry.
+The first console's entities are sensor.ps_export_bridge_temperature and so on; each further console gets the end of its
+console ID in the prefix (sensor.ps_export_bridge_0a1b_temperature). The prefix is chosen once and kept in the entry.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-BASE = "ha_ps5"
+BASE = "ps_export_bridge"
 
 
 def choose_prefixes(entries: list[tuple[str, str | None, str]]) -> dict[str, str]:
@@ -32,8 +32,8 @@ def choose_prefixes(entries: list[tuple[str, str | None, str]]) -> dict[str, str
 
 
 def own_names(value: Any, prefix: str) -> Any:
-    """ps5-ha names entities in its answers as MQTT makes them (image.ps5_game_ppsa38500); the integration's carry
-    this console's prefix (image.ha_ps5_game_ppsa38500), so a card following such a name stays with this console."""
+    """The payload names entities in its answers as MQTT makes them (image.ps5_game_ppsa38500); the integration's carry
+    this console's prefix (image.ps_export_bridge_game_ppsa38500), so a card following such a name stays with this console."""
     if isinstance(value, dict):
         return {k: own_names(v, prefix) for k, v in value.items()}
     if isinstance(value, list):

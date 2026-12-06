@@ -1,6 +1,6 @@
-"""The PlayStation Network asked by Home Assistant itself: the same requests ps5-ha makes on the console
+"""The PlayStation Network asked by Home Assistant itself: the same requests the payload makes on the console
 (src/psn_proto.c), as the PlayStation App makes them. Only the account's tokens go to Sony, nothing about the
-console or Home Assistant. Used when neither ps5-ha nor Home Assistant's PlayStation Network integration has the
+console or Home Assistant. Used when neither the payload nor Home Assistant's PlayStation Network integration has the
 account's data."""
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ class PsnError(Exception):
 
 
 def npsso_valid(npsso: str) -> bool:
-    """64 letters and digits, as ps5-ha checks it."""
+    """64 letters and digits, as the payload checks it."""
     return len(npsso) == 64 and npsso.isalnum() and npsso.isascii()
 
 
@@ -102,7 +102,7 @@ class PsnClient:
             raise PsnError(f"{path}: {err}") from err
 
     async def account(self) -> dict[str, Any]:
-        """The same shape as ps5-ha's /api/psn/overview: level, progress, the four counts, sets, played, name,
+        """The same shape as the payload's /api/psn/overview: level, progress, the four counts, sets, played, name,
         picture, PS Plus."""
         summary = await self.get("/trophy/v1/users/me/trophySummary")
         earned = summary.get("earnedTrophies") or {}

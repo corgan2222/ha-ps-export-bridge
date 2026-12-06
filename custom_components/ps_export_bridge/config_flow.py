@@ -1,5 +1,5 @@
-"""Set up a console: Home Assistant finds it by itself (zeroconf, ps5-ha announces _ha-ps5._tcp), or the user types
-its address; either way the six-digit code from ps5-ha's web page pairs it, and ps5-ha hands over the token."""
+"""Set up a console: Home Assistant finds it by itself (zeroconf, the payload announces _ps-bridge._tcp), or the user types
+its address; either way the six-digit code from the payload's web page pairs it, and the payload hands over the token."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class PairError(Exception):
 
 
 async def pair(hass, host: str, code: str) -> dict[str, Any]:
-    """Trades the code for {"token", "port", "console_id"} (ps5-ha's /api/pair)."""
+    """Trades the code for {"token", "port", "console_id"} (the payload's /api/pair)."""
     session = async_get_clientsession(hass)
     try:
         async with session.post(f"http://{host}:{WEB_PORT}/api/pair", json={"code": code.strip()},
@@ -66,10 +66,10 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         return Ps5OptionsFlow()
 
     async def async_step_zeroconf(self, info: ZeroconfServiceInfo) -> ConfigFlowResult:
-        """ps5-ha announced itself; the console's ID keeps it one entry, its address follows it."""
+        """The payload announced itself; the console's ID keeps it one entry, its address follows it."""
         console_id = (info.properties or {}).get("id")
         if not console_id:
-            return self.async_abort(reason="not_ps5_ha")
+            return self.async_abort(reason="not_ps_export_bridge")
         await self.async_set_unique_id(console_id)
         self._abort_if_unique_id_configured(updates={CONF_HOST: str(info.ip_address)})
         self._host = str(info.ip_address)
@@ -78,7 +78,7 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self.async_step_code()
 
     async def async_step_code(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """The code from ps5-ha's web page."""
+        """The code from the payload's web page."""
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
@@ -89,11 +89,11 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
                                     errors=errors, description_placeholders={"host": self._host or "", "model": self._model})
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
-        """ps5-ha refused the token (installed anew, or a new web page password): pair again with a code."""
+        """The payload refused the token (installed anew, or a new web page password): pair again with a code."""
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """The code from ps5-ha's web page, for the console the entry already has."""
+        """The code from the payload's web page, for the console the entry already has."""
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -126,7 +126,7 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         console_id = data.get("console_id") or host
         await self.async_set_unique_id(console_id)
         port = int(data.get("port") or DEFAULT_PORT)
-        # Pairing again (ps5-ha installed anew has a new token) updates the entry instead of keeping the old token.
+        # Pairing again (the payload installed anew has a new token) updates the entry instead of keeping the old token.
         self._abort_if_unique_id_configured(updates={CONF_HOST: host, CONF_PORT: port, CONF_TOKEN: data["token"]})
         return self.async_create_entry(
             title=f"PS5 {host}",

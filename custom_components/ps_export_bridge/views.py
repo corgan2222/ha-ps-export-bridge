@@ -26,10 +26,10 @@ PASSED_HEADERS = ("Content-Type", "Content-Length", "Content-Range", "Accept-Ran
 
 
 class MediaProxyView(HomeAssistantView):
-    """/api/ha_ps5/<entry>/<file|thumb>/<path below the captures folder>."""
+    """/api/ps_export_bridge/<entry>/<file|thumb>/<path below the captures folder>."""
 
-    url = "/api/ha_ps5/{entry_id}/{kind}/{path:.+}"
-    name = "api:ha_ps5:media"
+    url = "/api/ps_export_bridge/{entry_id}/{kind}/{path:.+}"
+    name = "api:ps_export_bridge:media"
     # The media browser plays a signed path and loads small pictures with the user's login.
     requires_auth = True
 
@@ -57,10 +57,10 @@ class MediaProxyView(HomeAssistantView):
         return web.Response(body=picture, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=2592000"})
 
     async def _frame(self, console, path: str, second: int) -> bytes:
-        token = console.headers["X-PS5-HA-Token"]
+        token = console.headers["X-PS-Export-Bridge-Token"]
         process = await asyncio.create_subprocess_exec(
             get_ffmpeg_manager(self.hass).binary, "-hide_banner", "-loglevel", "error",
-            "-headers", f"X-PS5-HA-Token: {token}\r\n", "-ss", str(second),
+            "-headers", f"X-PS-Export-Bridge-Token: {token}\r\n", "-ss", str(second),
             "-i", f"{console.base}/media/file/{path}",
             "-frames:v", "1", "-vf", "scale=320:-2", "-f", "image2", "-c:v", "mjpeg", "-q:v", "5", "pipe:1",
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
@@ -114,20 +114,20 @@ class MediaProxyView(HomeAssistantView):
             upstream.release()
 
 
-# Sony's servers ps5-ha talks to (src/psn.c); the relay goes nowhere else.
+# Sony's servers the payload talks to (its src/psn.c); the relay goes nowhere else.
 SONY_HOSTS = ("ca.account.sony.com", "m.np.playstation.com", "psnobj.prod.dl.playstation.net", "image.api.playstation.com")
 
 
 class RelayView(HomeAssistantView):
-    """/api/ha_ps5/relay/<entry>: asks Sony for a console that cannot reach it (ps5-ha's psn.c).
+    """/api/ps_export_bridge/relay/<entry>: asks Sony for a console that cannot reach it (the payload's src/psn.c).
 
     The console sends Sony's address in X-Relay-URL, the method in X-Relay-Method, each of Sony's headers in an
     X-Relay-Header, the body as the body, and its token. Sony's status, Location and body go back unchanged:
     signing in, reading and joining the lists stay on the console.
     """
 
-    url = "/api/ha_ps5/relay/{entry_id}"
-    name = "api:ha_ps5:relay"
+    url = "/api/ps_export_bridge/relay/{entry_id}"
+    name = "api:ps_export_bridge:relay"
     requires_auth = False  # the console has no Home Assistant login; its token stands in
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -135,7 +135,7 @@ class RelayView(HomeAssistantView):
 
     async def post(self, request: web.Request, entry_id: str) -> web.StreamResponse:
         entry = self.hass.config_entries.async_get_entry(entry_id)
-        given = request.headers.get("X-PS5-HA-Token", "").encode()
+        given = request.headers.get("X-PS-Export-Bridge-Token", "").encode()
         if (entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED
                 or not hmac.compare_digest(given, (entry.data.get("token") or "").encode())):
             return web.Response(status=403, text="not this console")
@@ -149,7 +149,7 @@ class RelayView(HomeAssistantView):
             name, _, value = line.partition(":")
             if name.strip() and name.strip().lower() not in ("host", "content-length"):
                 forward[name.strip()] = value.strip()
-        forward.setdefault("User-Agent", "Mozilla/5.0")  # what ps5-ha sends when it reaches Sony itself
+        forward.setdefault("User-Agent", "Mozilla/5.0")  # what the payload sends when it reaches Sony itself
         body = await request.read() if method == "POST" else None
         session = async_get_clientsession(self.hass)
         try:

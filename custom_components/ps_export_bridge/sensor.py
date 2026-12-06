@@ -1,4 +1,4 @@
-"""The console's live values as sensors, for the direct way. Their entity IDs are those ps5-ha gives over MQTT, so
+"""The console's live values as sensors, for the direct way. Their entity IDs are those the payload gives over MQTT, so
 the cards work the same either way."""
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ class Ps5Sensor(Ps5Entity, SensorEntity):
 
 
 class AccountSensor(SensorEntity):
-    """sensor.ps5_psn_account: the trophy level, the rest as attributes, as ps5-ha sends it over MQTT."""
+    """sensor.ps5_psn_account: the trophy level, the rest as attributes, as the payload sends it over MQTT."""
 
     _attr_has_entity_name = True
     _attr_name = "PSN account"

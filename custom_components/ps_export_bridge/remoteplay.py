@@ -1,7 +1,7 @@
 """Remote Play registration with a PS5: the PIN from Settings > System > Remote Play > Link Device gives the
 RegistKey, from which the DDP wake-up credential is made (titles.wake_credential).
 
-Ported from pyremoteplay's register.py and crypt.py (github.com/ktnrg45/pyremoteplay, GPL-3.0, like ps5-ha),
+Ported from pyremoteplay's register.py and crypt.py (github.com/ktnrg45/pyremoteplay, GPL-3.0, like the PS Export Bridge payload),
 reduced to the PS5 and to what the registration uses: the 16 bytes each of Sony's two key tables that the key
 derivation reads, the HMAC key for the IV, AES-128-CFB. Plain Python plus `cryptography`; tested without a console in
 tests/test_remoteplay.py.

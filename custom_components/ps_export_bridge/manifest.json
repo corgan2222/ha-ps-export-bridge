@@ -1,6 +1,6 @@
 {
-  "domain": "ha_ps5",
-  "name": "ha_ps5",
+  "domain": "ps_export_bridge",
+  "name": "PS Export Bridge",
   "categories": [
     "media_entertainment.gaming"
   ],
@@ -14,13 +14,13 @@
     "http",
     "media_source"
   ],
-  "documentation": "https://github.com/corgan2222/ha_ps5",
+  "documentation": "https://github.com/corgan2222/ha-ps-export-bridge",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/corgan2222/ha_ps5/issues",
+  "issue_tracker": "https://github.com/corgan2222/ha-ps-export-bridge/issues",
   "requirements": [],
-  "version": "0.6.3",
+  "version": "0.7.0",
   "zeroconf": [
-    "_ha-ps5._tcp.local."
+    "_ps-bridge._tcp.local."
   ]
 }

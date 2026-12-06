@@ -1,10 +1,10 @@
-"""The direct way's events, with the event types ps5-ha uses over MQTT, found by comparing what was asked last:
+"""The direct way's events, with the event types the payload uses over MQTT, found by comparing what was asked last:
 
-- event.ha_ps5_game: "started" or "stopped" when "game running" changes;
-- event.ha_ps5_trophy: the grade ("bronze" ... "platinum") when the newest trophy changes;
-- event.ha_ps5_download and event.ha_ps5_storage: what ps5-ha keeps of the console's notifications and of
+- event.ps_export_bridge_game: "started" or "stopped" when "game running" changes;
+- event.ps_export_bridge_trophy: the grade ("bronze" ... "platinum") when the newest trophy changes;
+- event.ps_export_bridge_download and event.ps_export_bridge_storage: what the payload keeps of the console's notifications and of
   ShadowMountPlus' storage jobs (/api/ha/events), with MQTT's event types and payloads;
-- event.ha_ps5_psn: a friend came online, a chat has something new (ps5-ha reads the presence every 5 minutes).
+- event.ps_export_bridge_psn: a friend came online, a chat has something new (the payload reads the presence every 5 minutes).
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ class TrophyEvent(Ps5Entity, EventEntity):
 
 
 class KeptEvent(Ps5Entity, EventEntity):
-    """One kind of the events ps5-ha keeps: each new one of this object fires with its event_type."""
+    """One kind of the events the payload keeps: each new one of this object fires with its event_type."""
 
     def __init__(self, coordinator, entry, key: str, name: str, icon: str, types: list[str]) -> None:
         super().__init__(coordinator, entry, key, name, "event")

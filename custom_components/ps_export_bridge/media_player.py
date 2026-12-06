@@ -1,9 +1,9 @@
-"""media_player.ha_ps5_console: the console as a media player.
+"""media_player.ps_export_bridge_console: the console as a media player.
 
-- State: playing while a game runs, on while ps5-ha answers, else off; the attribute power_state tells rest mode
+- State: playing while a game runs, on while the payload answers, else off; the attribute power_state tells rest mode
   (the console's own DDP answer) from off.
 - Title and picture of the running game, the app name, and the titles to choose from as sources.
-- Turning off sends the console to rest mode (through ps5-ha); turning on wakes it through Sony's cloud; choosing a
+- Turning off sends the console to rest mode (through the payload); turning on wakes it through Sony's cloud; choosing a
   source starts that game or app.
 """
 
@@ -30,7 +30,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCallback) -> None:
-    """Only for the direct way: it lives on ps5-ha's live values."""
+    """Only for the direct way: it lives on the payload's live values."""
     if entry.runtime_data.coordinator is not None:
         add([ConsolePlayer(entry.runtime_data.coordinator, entry)])
 
@@ -42,7 +42,7 @@ class ConsolePlayer(Ps5Entity, MediaPlayerEntity):
     _attr_supported_features = (MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF
                                 | MediaPlayerEntityFeature.SELECT_SOURCE)
 
-    # Polled as well: a coordinator that keeps failing tells its entities nothing more, and while ps5-ha does not
+    # Polled as well: a coordinator that keeps failing tells its entities nothing more, and while the payload does not
     # answer, the console's own DDP answer has to be asked again and again.
     @property
     def should_poll(self) -> bool:
@@ -58,10 +58,10 @@ class ConsolePlayer(Ps5Entity, MediaPlayerEntity):
         return True  # off and rest mode are states of the player, not a missing player
 
     async def async_update(self) -> None:
-        """Every scan interval: nothing while ps5-ha answers (the coordinator brings that), DDP while it does not."""
+        """Every scan interval: nothing while the payload answers (the coordinator brings that), DDP while it does not."""
         if not self.coordinator.last_update_success:
             self._ddp = await ddp_state(self._entry.data["host"])
-            _LOGGER.debug("ps5-ha does not answer; DDP says %s", self._ddp)
+            _LOGGER.debug("The payload does not answer; DDP says %s", self._ddp)
 
     @property
     def state(self) -> MediaPlayerState:

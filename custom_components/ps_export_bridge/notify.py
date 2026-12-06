@@ -1,4 +1,4 @@
-"""notify.ha_ps5_notify for the direct way: a message on the console's screen, as over MQTT."""
+"""notify.ps_export_bridge_notify for the direct way: a message on the console's screen, as over MQTT."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class Ps5Notify(Ps5Entity, NotifyEntity):
         super().__init__(coordinator, entry, "notify", "Notification", "notify")
 
     async def async_send_message(self, message: str, title: str | None = None) -> None:
-        # ps5-ha reads text as written and refuses \u escapes, so umlauts must go as UTF-8.
+        # The payload reads text as written and refuses \u escapes, so umlauts must go as UTF-8.
         body = json.dumps({"message": message, **({"title": title} if title else {})}, ensure_ascii=False)
         try:
             await post(self.hass, self.coordinator.host, "/api/command/notify", body)

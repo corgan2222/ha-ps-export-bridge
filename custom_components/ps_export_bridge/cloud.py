@@ -1,4 +1,4 @@
-"""What Home Assistant does for the console when ps5-ha cannot: wake it through Sony's cloud, start a game that way,
+"""What Home Assistant does for the console when the payload cannot: wake it through Sony's cloud, start a game that way,
 and ask the console itself whether it is on or resting (DDP).
 
 The cloud commands are the PlayStation App's (POST .../cloudAssistedNavigation/v2/users/me/commands); they need the
@@ -43,7 +43,7 @@ class Cloud:
         npsso = self._npsso()
         if not npsso:
             raise HomeAssistantError("Waking needs the PlayStation Network sign-in: set up Home Assistant's "
-                                     "PlayStation Network integration, or enter an NPSSO in ha_ps5's options.")
+                                     "PlayStation Network integration, or enter an NPSSO in this integration's options.")
         if self._client is None or self._client.npsso != npsso:
             self._client, self._duid = PsnClient(self.hass, npsso), None
         if not self._duid:
@@ -85,7 +85,7 @@ async def wake(hass: HomeAssistant, entry) -> None:
     try:
         await entry.runtime_data.cloud.command("enterWorkingMode")
     except HomeAssistantError as err:
-        raise HomeAssistantError(f"{err} Waking over the LAN needs the console's Remote Play credential in ha_ps5's "
+        raise HomeAssistantError(f"{err} Waking over the LAN needs the console's Remote Play credential in this integration's "
                                  "options.") from err
 
 
@@ -114,7 +114,7 @@ async def ddp_state(host: str, timeout: float = 2.0) -> str | None:
 
 
 async def start_title(hass: HomeAssistant, entry, wanted: str) -> str:
-    """Starts a game or app by name or title ID: through ps5-ha when it answers (the same commands as MQTT's select
+    """Starts a game or app by name or title ID: through the payload when it answers (the same commands as MQTT's select
     and button), else through Sony's cloud. Returns the title ID started."""
     data = entry.runtime_data
     titles = ((data.extras.data or {}).get("titles") if data.extras else None) or []
@@ -126,7 +126,7 @@ async def start_title(hass: HomeAssistant, entry, wanted: str) -> str:
             await post(hass, entry.data["host"], "/api/command/start_game", "PRESS")
             return title_id
         except (ConsoleError, aiohttp.ClientError, TimeoutError):
-            pass  # ps5-ha does not answer: the console rests or is busy; Sony's cloud can still start it
+            pass  # The payload does not answer: the console rests or is busy; Sony's cloud can still start it
     if not (len(title_id) == 9 and title_id[:4].isalpha() and title_id[4:].isdigit()):
         raise HomeAssistantError(f"No game or app called {wanted!r} on the console.")
     await data.cloud.command("launchTitle", {"titleIds": [title_id]})

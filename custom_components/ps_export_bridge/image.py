@@ -1,10 +1,10 @@
-"""The direct way's pictures, with the entity IDs and attributes ps5-ha sends over MQTT:
+"""The direct way's pictures, with the entity IDs and attributes the payload sends over MQTT:
 
-- image.ha_ps5_game_<key>: each game Home Assistant gets (/api/ha/games), its icon from Sony's servers when ps5-ha
+- image.ps_export_bridge_game_<key>: each game Home Assistant gets (/api/ha/games), its icon from Sony's servers when the payload
   knows it, else from the console;
-- image.ha_ps5_game_art: the running game's art;
-- image.ha_ps5_trophy_icon: the newest trophy's icon;
-- image.ha_ps5_trophy_history_1 to _10: the latest trophies, newest first.
+- image.ps_export_bridge_game_art: the running game's art;
+- image.ps_export_bridge_trophy_icon: the newest trophy's icon;
+- image.ps_export_bridge_trophy_history_1 to _10: the latest trophies, newest first.
 """
 
 from __future__ import annotations
@@ -86,7 +86,7 @@ def _history_url(base: str, slot: int):
 
 
 class ConsoleImage(ImageEntity):
-    """A picture that may come from ps5-ha's web API: those requests carry the token, which ps5-ha takes as the
+    """A picture that may come from the payload's web API: those requests carry the token, which the payload takes as the
     login when its web page has a password. Pictures from elsewhere (Sony's servers) load as usual."""
 
     _host: str
@@ -111,7 +111,7 @@ class ConsoleImage(ImageEntity):
 
 
 class UrlImage(CoordinatorEntity, ConsoleImage):
-    """A picture ps5-ha serves, its address from a coordinator's data; attributes from it too."""
+    """A picture the payload serves, its address from a coordinator's data; attributes from it too."""
 
     _attr_has_entity_name = True
 
@@ -205,7 +205,7 @@ class GameImage(CoordinatorEntity, ConsoleImage):
 
 
 class ScreenshotImage(CoordinatorEntity, ImageEntity):
-    """image.ha_ps5_screenshot: the newest screenshot, fetched from the media server with the token, as MQTT's
+    """image.ps_export_bridge_screenshot: the newest screenshot, fetched from the media server with the token, as MQTT's
     image.ps5_screenshot shows it."""
 
     _attr_has_entity_name = True

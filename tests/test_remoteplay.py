@@ -1,4 +1,4 @@
-"""ha_ps5's Remote Play registration (custom_components/ha_ps5/remoteplay.py) against a vector made with
+"""The integration's Remote Play registration (custom_components/ps_export_bridge/remoteplay.py) against a vector made with
 pyremoteplay 0.7.6 on 2026-12-06: same nonce, PIN and account, the same request byte for byte.
 
     python tests/test_remoteplay.py   (a Python with the cryptography package, as Home Assistant has)
@@ -8,7 +8,7 @@ import hashlib
 import importlib.util
 from pathlib import Path
 
-path = Path(__file__).resolve().parent.parent / "custom_components" / "ha_ps5" / "remoteplay.py"
+path = Path(__file__).resolve().parent.parent / "custom_components" / "ps_export_bridge" / "remoteplay.py"
 spec = importlib.util.spec_from_file_location("remoteplay", path)
 rp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rp)

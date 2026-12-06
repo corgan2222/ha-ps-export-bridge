@@ -1,4 +1,4 @@
-"""select.ha_ps5_game_select for the direct way: the game "Start game" starts, chosen from the installed ones."""
+"""select.ps_export_bridge_game_select for the direct way: the game "Start game" starts, chosen from the installed ones."""
 
 from __future__ import annotations
 
@@ -21,12 +21,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
 
 
 def _option(game: dict) -> str:
-    # The same form ps5-ha's MQTT select uses, so ps5-ha reads the title ID back from it.
+    # The same form the payload's MQTT select uses, so the payload reads the title ID back from it.
     return f"{game.get('name') or game.get('id')} ({game.get('id')})"
 
 
 class GameSelect(Ps5Entity, SelectEntity):
-    """The installed games; choosing one tells ps5-ha (/api/command/game_select)."""
+    """The installed games; choosing one tells the payload (/api/command/game_select)."""
 
     _attr_icon = "mdi:gamepad-variant-outline"
 

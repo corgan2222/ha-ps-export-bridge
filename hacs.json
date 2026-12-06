@@ -1,5 +1,5 @@
 {
-  "name": "ha_ps5",
+  "name": "PS Export Bridge",
   "render_readme": true,
   "homeassistant": "2026.3.0"
 }

@@ -1,4 +1,4 @@
-"""The media server ps5-ha runs on the console: its list of captures, kept for a minute."""
+"""The media server the payload runs on the console: its list of captures, kept for a minute."""
 
 from __future__ import annotations
 
@@ -66,14 +66,14 @@ class Console:
         return self._items
 
     async def names(self) -> dict[str, tuple[str, str | None]]:
-        """Every game's name and picture by its title ID, from ps5-ha's joined list of the console and the account
-        (/api/psn/games); empty when ps5-ha does not use the account. Kept for ten minutes."""
+        """Every game's name and picture by its title ID, from the payload's joined list of the console and the account
+        (/api/psn/games); empty when the payload does not use the account. Kept for ten minutes."""
         if self._names_at and time.monotonic() - self._names_at < 600:
             return self._names
         session = async_get_clientsession(self.hass)
         names: dict[str, tuple[str, str | None]] = {}
         try:
-            async with session.get(f"http://{self.host}:{WEB_PORT}/api/psn/games", headers={"X-PS5-HA": "1", **self.headers},
+            async with session.get(f"http://{self.host}:{WEB_PORT}/api/psn/games", headers={"X-PS-Export-Bridge": "1", **self.headers},
                                    timeout=aiohttp.ClientTimeout(total=20)) as answer:
                 data = await answer.json() if answer.status == 200 else {}
         except (aiohttp.ClientError, TimeoutError, ValueError):

@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Lets Home Assistant load custom_components/ha_ps5."""
+    """Lets Home Assistant load custom_components/ps_export_bridge."""
 
 
 @pytest.fixture(autouse=True)
@@ -24,8 +24,8 @@ def skip_dependencies(hass: HomeAssistant) -> None:
 def no_setup() -> Generator[None]:
     """A created or reloaded entry is not set up for real: setup asks the console over the network."""
     with (
-        patch("custom_components.ha_ps5.async_setup", return_value=True),
-        patch("custom_components.ha_ps5.async_setup_entry", return_value=True),
-        patch("custom_components.ha_ps5.async_unload_entry", return_value=True),
+        patch("custom_components.ps_export_bridge.async_setup", return_value=True),
+        patch("custom_components.ps_export_bridge.async_setup_entry", return_value=True),
+        patch("custom_components.ps_export_bridge.async_unload_entry", return_value=True),
     ):
         yield

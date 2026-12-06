@@ -1,7 +1,7 @@
-"""What the integration's entities share: their device, and the entity IDs ps5-ha uses over MQTT.
+"""What the integration's entities share: their device, and the entity IDs the payload uses over MQTT.
 
 The integration makes the console a device of its own, apart from the device MQTT discovery makes, and names its
-entities with the prefix ha_ps5 where MQTT uses ps5.
+entities with the prefix ps_export_bridge where MQTT uses ps5.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ class Ps5Entity(CoordinatorEntity):
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_{key}"
         self._attr_name = name
-        # sensor.ha_ps5_temperature and so on: the names MQTT gives, with the integration's own prefix, so both
+        # sensor.ps_export_bridge_temperature and so on: the names MQTT gives, with the integration's own prefix, so both
         # can run side by side and the cards find them through the device.
         self.entity_id = f"{domain}.{prefix_of(entry)}_{key}"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)

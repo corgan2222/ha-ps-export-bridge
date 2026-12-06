@@ -1,11 +1,11 @@
-"""ha_ps5: the console's screenshots and videos in Home Assistant's media browser, and optionally all its
-values straight from ps5-ha instead of MQTT.
+"""PS Export Bridge: the console's screenshots and videos in Home Assistant's media browser, and optionally all its
+values straight from the payload instead of MQTT.
 
-It also relays ps5-ha's requests to Sony when the console cannot reach the PlayStation Network itself
-(views.RelayView), and brings ps5-ha's dashboard cards along (frontend/ps5-cards.js).
+It also relays the payload's requests to Sony when the console cannot reach the PlayStation Network itself
+(views.RelayView), and brings the payload's dashboard cards along (frontend/ps-export-bridge-card.js).
 
-Over MQTT the console's live values, games and trophies come from ps5-ha's MQTT discovery; this integration joins
-that device and adds the captures. With "direct" on, it asks ps5-ha's web API itself and makes the same entities
+Over MQTT the console's live values, games and trophies come from the payload's MQTT discovery; this integration joins
+that device and adds the captures. With "direct" on, it asks the payload's web API itself and makes the same entities
 MQTT would. The captures are passed through from the console while they are looked at, never copied.
 """
 
@@ -43,8 +43,8 @@ from .names import choose_prefixes
 from .views import MediaProxyView, RelayView
 
 _LOGGER = logging.getLogger(__name__)
-CARDS = Path(__file__).parent / "frontend" / "ps5-cards.js"
-CARDS_URL = "/ha_ps5/ps5-cards.js"
+CARDS = Path(__file__).parent / "frontend" / "ps-export-bridge-card.js"
+CARDS_URL = "/ps_export_bridge/ps-export-bridge-card.js"
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -111,19 +111,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
     for c in asked:
         if isinstance(c.last_exception, ConfigEntryAuthFailed):
             raise c.last_exception
-    # The account: over MQTT ps5-ha sends it itself; this integration makes it with the direct way, or when it has
-    # an NPSSO of its own because neither ps5-ha nor the PlayStation Network integration has the account.
+    # The account: over MQTT the payload sends it itself; this integration makes it with the direct way, or when it has
+    # an NPSSO of its own because neither the payload nor the PlayStation Network integration has the account.
     npsso = entry.options.get(CONF_NPSSO) or None
     account = None
     if direct or npsso:
         account = AccountCoordinator(hass, entry, host, npsso)
         await account.async_refresh()
     elif borrowed := borrowed_npsso(hass):
-        # Over MQTT ps5-ha sends the account itself, once it has one: hand it the PlayStation Network integration's.
+        # Over MQTT the payload sends the account itself, once it has one: hand it the PlayStation Network integration's.
         # ponytail: looked at once at setup; a PSN integration that loads later is picked up at the next reload.
         entry.async_create_background_task(hass, hand_to_console(hass, host, borrowed), f"{DOMAIN} hand over the account")
     entry.runtime_data = Ps5Data(console, coordinator, extras, games, account, captures, events, Cloud(hass, entry))
-    # Tell ps5-ha where the relay is, now and every two minutes: ps5-ha forgets it when it starts again, and its web
+    # Tell the payload where the relay is, now and every two minutes: the payload forgets it when it starts again, and its web
     # page shows Home Assistant as connected while it knows the relay.
     await _offer_relay(hass, entry)
     async def offer_again(_now) -> None:
@@ -137,7 +137,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
 
 
 def _keep_prefix(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
-    """Gives the entry the start of its entity IDs once: ha_ps5 for the first console, ha_ps5_<end of its ID> for
+    """Gives the entry the start of its entity IDs once: ps_export_bridge for the first console, ps_export_bridge_<end of its ID> for
     each further one. Chosen without waiting on anything, so two consoles setting up at once cannot both take it."""
     if entry.data.get(CONF_PREFIX):
         return
@@ -148,7 +148,7 @@ def _keep_prefix(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
-    """Unload one console; ps5-ha forgets the relay, which no longer answers for it."""
+    """Unload one console; the payload forgets the relay, which no longer answers for it."""
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     await _offer_relay(hass, entry, withdraw=True)
@@ -156,13 +156,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool
 
 
 async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry, withdraw: bool = False) -> None:
-    """PUT /api/psn/relay on ps5-ha with this Home Assistant's own address; ps5-ha uses it only when it cannot
-    reach Sony itself. withdraw sends an empty address, which ps5-ha takes as no relay."""
+    """PUT /api/psn/relay on the payload with this Home Assistant's own address; the payload uses it only when it cannot
+    reach Sony itself. withdraw sends an empty address, which the payload takes as no relay."""
     try:
         base = get_url(hass, allow_external=False, allow_cloud=False, prefer_external=False)
     except NoURLAvailableError:
         return
-    url = "" if withdraw else f"{base}/api/ha_ps5/relay/{entry.entry_id}"
+    url = "" if withdraw else f"{base}/api/ps_export_bridge/relay/{entry.entry_id}"
     host = entry.data[CONF_HOST]
     try:
         async with async_get_clientsession(hass).put(
@@ -170,13 +170,13 @@ async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry, withdraw: boo
             headers=headers(host), timeout=aiohttp.ClientTimeout(total=8),
         ) as answer:
             if answer.status != 200:
-                _LOGGER.debug("ps5-ha at %s did not take the relay: %s", host, answer.status)
+                _LOGGER.debug("The payload at %s did not take the relay: %s", host, answer.status)
     except (aiohttp.ClientError, TimeoutError):
         pass  # the console is off; the next try comes in two minutes
 
 
 async def _serve_cards(hass: HomeAssistant) -> None:
-    """ps5-ha's dashboard cards, loaded on every page: no resource to add by hand. A copy added by hand as well does
+    """The payload's dashboard cards, loaded on every page: no resource to add by hand. A copy added by hand as well does
     no harm, the cards define their elements only once."""
     if not CARDS.is_file():
         return
@@ -186,7 +186,7 @@ async def _serve_cards(hass: HomeAssistant) -> None:
 
 
 def _register_actions(hass: HomeAssistant) -> None:
-    """ha_ps5.start_game: a game or app by name or title ID, on one console or the only one."""
+    """ps_export_bridge.start_game: a game or app by name or title ID, on one console or the only one."""
 
     async def start_game(call: ServiceCall) -> ServiceResponse:
         entries = [e for e in hass.config_entries.async_loaded_entries(DOMAIN)]
@@ -194,7 +194,7 @@ def _register_actions(hass: HomeAssistant) -> None:
         if wanted:
             entries = [e for e in entries if wanted in (e.entry_id, e.data.get(CONF_HOST), e.title)]
         if len(entries) != 1:
-            raise ServiceValidationError("Name the console (its address) when ha_ps5 has none or several.")
+            raise ServiceValidationError("Name the console (its address) when PS Export Bridge has none or several.")
         title_id = await start_title(hass, entries[0], call.data["title"])
         return {"title_id": title_id}
 
