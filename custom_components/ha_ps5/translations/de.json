@@ -8,6 +8,10 @@
         "data": {
           "host": "Adresse der Konsole",
           "code": "Code"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Name der PS5 in deinem Netz.",
+          "code": "Sechs Ziffern von der Webseite von ps5-ha: „Connect to Home Assistant“, ha_ps5, „Show a code“. Er gilt einmal und fünf Minuten lang."
         }
       },
       "code": {
@@ -15,6 +19,19 @@
         "description": "{model} unter {host} gefunden. Die Webseite von ps5-ha öffnen (Adresse der Konsole, Port 9161), \"ha_ps5\" wählen und den sechsstelligen Code eingeben, den sie zeigt.",
         "data": {
           "code": "Code"
+        },
+        "data_description": {
+          "code": "Sechs Ziffern von der Webseite von ps5-ha: „Connect to Home Assistant“, ha_ps5, „Show a code“. Er gilt einmal und fünf Minuten lang."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neu koppeln",
+        "description": "Die Konsole unter {host} hat das Token abgelehnt: ps5-ha wurde neu installiert oder hat ein Passwort für die Webseite bekommen. Lass dir auf der Webseite von ps5-ha unter „Connect to Home Assistant“ → ha_ps5 einen neuen Code zeigen und gib ihn hier ein.",
+        "data": {
+          "code": "Code"
+        },
+        "data_description": {
+          "code": "Sechs Ziffern; sie gelten einmal und fünf Minuten lang."
         }
       }
     },
@@ -25,7 +42,9 @@
     },
     "abort": {
       "already_configured": "Diese Konsole ist schon eingerichtet.",
-      "not_ps5_ha": "Das ist kein ps5-ha."
+      "not_ps5_ha": "Das ist kein ps5-ha.",
+      "reauth_successful": "Neu gekoppelt.",
+      "wrong_console": "Dieser Code stammt von einer anderen Konsole."
     }
   },
   "options": {

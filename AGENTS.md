@@ -24,6 +24,6 @@ ha_ps5 is a Home Assistant custom integration for a PS5 running the ps5-ha paylo
 
 | Purpose | Command |
 |---|---|
-| Tests | `python tests/test_command_names.py`, `test_find_title.py`, `test_cards_copy.py`, `test_remoteplay.py` (the last needs `cryptography`) |
+| Tests | `python tests/test_command_names.py`, `test_find_title.py`, `test_names.py`, `test_cards_copy.py`, `test_remoteplay.py` (the last needs `cryptography`) |
 | Syntax | `python -m py_compile custom_components/ha_ps5/*.py` |
 | Cards | `python tools/sync_cards.py` |

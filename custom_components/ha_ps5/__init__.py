@@ -11,6 +11,7 @@ MQTT would. The captures are passed through from the console while they are look
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import timedelta
@@ -24,24 +25,28 @@ from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .account import AccountCoordinator, borrowed_npsso, hand_to_console
 from .console import Console
-from .const import CONF_CONSOLE_ID, CONF_DIRECT, CONF_NPSSO, CONF_TOKEN, DOMAIN, WEB_PORT
+from .const import CONF_CONSOLE_ID, CONF_DIRECT, CONF_NPSSO, CONF_PREFIX, CONF_TOKEN, DOMAIN, WEB_PORT
 from .coordinator import (TOKENS, CapturesCoordinator, EventsCoordinator, ExtrasCoordinator, GamesCoordinator,
                           Ps5Coordinator, get_json, headers)
 from .cloud import Cloud, start_title
+from .names import choose_prefixes
 from .views import MediaProxyView, RelayView
 
 _LOGGER = logging.getLogger(__name__)
 CARDS = Path(__file__).parent / "frontend" / "ps5-cards.js"
 CARDS_URL = "/ha_ps5/ps5-cards.js"
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.IMAGE, Platform.BUTTON, Platform.NOTIFY,
              Platform.SELECT, Platform.EVENT, Platform.MEDIA_PLAYER]
@@ -52,7 +57,6 @@ class Ps5Data:
     """What one console's entry keeps."""
 
     console: Console
-    direct: bool
     coordinator: Ps5Coordinator | None  # the direct way's live values
     extras: ExtrasCoordinator | None  # the direct way's trophies, history, games to choose
     games: GamesCoordinator | None  # the direct way's games with their attributes
@@ -65,8 +69,20 @@ class Ps5Data:
 type Ps5ConfigEntry = ConfigEntry[Ps5Data]
 
 
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """What serves every console: the action, the media and relay views (each finds its console by the entry in
+    its path) and the dashboard cards."""
+    _register_actions(hass)
+    hass.http.register_view(MediaProxyView(hass))
+    hass.http.register_view(RelayView(hass))
+    await _serve_cards(hass)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
     """Set up one console."""
+    _keep_prefix(hass, entry)
+    prefix = entry.data[CONF_PREFIX]
     host = entry.data[CONF_HOST]
     console = Console(hass, host, entry.data[CONF_PORT], entry.data[CONF_TOKEN])
     TOKENS[host] = entry.data[CONF_TOKEN]
@@ -80,35 +96,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
         except UpdateFailed:
             pass
     coordinator = extras = games = events = None
+    captures = CapturesCoordinator(hass, entry, console)
+    asked = [captures]
     if direct:
-        coordinator = Ps5Coordinator(hass, host)
-        extras = ExtrasCoordinator(hass, host)
-        games = GamesCoordinator(hass, host)
-        events = EventsCoordinator(hass, host)
-        # A console that is off still sets up: its entities start unavailable.
-        for c in (coordinator, extras, games, events):
-            await c.async_refresh()
+        coordinator = Ps5Coordinator(hass, entry, host)
+        extras = ExtrasCoordinator(hass, entry, host, prefix)
+        games = GamesCoordinator(hass, entry, host, prefix)
+        events = EventsCoordinator(hass, entry, host, prefix)
+        asked += [coordinator, extras, games, events]
+    # A console that is off still sets up: its entities start unavailable, as over MQTT, and the media player can
+    # wake it. Asked side by side, so a console that is off costs one timeout, not the sum of all. A refused token
+    # is no reason to wait: setup stops and Home Assistant asks for a new pairing.
+    await asyncio.gather(*(c.async_refresh() for c in asked))
+    for c in asked:
+        if isinstance(c.last_exception, ConfigEntryAuthFailed):
+            raise c.last_exception
     # The account: over MQTT ps5-ha sends it itself; this integration makes it with the direct way, or when it has
     # an NPSSO of its own because neither ps5-ha nor the PlayStation Network integration has the account.
     npsso = entry.options.get(CONF_NPSSO) or None
     account = None
     if direct or npsso:
-        account = AccountCoordinator(hass, host, npsso)
+        account = AccountCoordinator(hass, entry, host, npsso)
         await account.async_refresh()
-    elif borrowed := borrowed_npsso(hass) or npsso:
+    elif borrowed := borrowed_npsso(hass):
         # Over MQTT ps5-ha sends the account itself, once it has one: hand it the PlayStation Network integration's.
         # ponytail: looked at once at setup; a PSN integration that loads later is picked up at the next reload.
         entry.async_create_background_task(hass, hand_to_console(hass, host, borrowed), f"{DOMAIN} hand over the account")
-    captures = CapturesCoordinator(hass, console)
-    await captures.async_refresh()
-    entry.runtime_data = Ps5Data(console, direct, coordinator, extras, games, account, captures, events, Cloud(hass, entry))
-    # One view of each serves every console; it finds the console by the config entry in its path.
-    if not hass.data.get(f"{DOMAIN}_view"):
-        hass.http.register_view(MediaProxyView(hass))
-        hass.http.register_view(RelayView(hass))
-        await _serve_cards(hass)
-        _register_actions(hass)
-        hass.data[f"{DOMAIN}_view"] = True
+    entry.runtime_data = Ps5Data(console, coordinator, extras, games, account, captures, events, Cloud(hass, entry))
     # Tell ps5-ha where the relay is, now and every two minutes: ps5-ha forgets it when it starts again, and its web
     # page shows Home Assistant as connected while it knows the relay.
     await _offer_relay(hass, entry)
@@ -119,30 +133,40 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
 
     entry.async_on_unload(async_track_time_interval(hass, offer_again, timedelta(minutes=2)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(_reload))
     return True
 
 
-async def _reload(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+def _keep_prefix(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
+    """Gives the entry the start of its entity IDs once: ha_ps5 for the first console, ha_ps5_<end of its ID> for
+    each further one. Chosen without waiting on anything, so two consoles setting up at once cannot both take it."""
+    if entry.data.get(CONF_PREFIX):
+        return
+    entries = sorted(hass.config_entries.async_entries(DOMAIN), key=lambda e: (getattr(e, "created_at", None) is None,
+                                                                              getattr(e, "created_at", None) or 0, e.entry_id))
+    chosen = choose_prefixes([(e.entry_id, e.data.get(CONF_PREFIX), e.data.get(CONF_CONSOLE_ID) or "") for e in entries])
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_PREFIX: chosen[entry.entry_id]})
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
-    """Unload one console."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """Unload one console; ps5-ha forgets the relay, which no longer answers for it."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    await _offer_relay(hass, entry, withdraw=True)
+    return True
 
 
-async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
+async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry, withdraw: bool = False) -> None:
     """PUT /api/psn/relay on ps5-ha with this Home Assistant's own address; ps5-ha uses it only when it cannot
-    reach Sony itself."""
+    reach Sony itself. withdraw sends an empty address, which ps5-ha takes as no relay."""
     try:
         base = get_url(hass, allow_external=False, allow_cloud=False, prefer_external=False)
     except NoURLAvailableError:
         return
+    url = "" if withdraw else f"{base}/api/ha_ps5/relay/{entry.entry_id}"
     host = entry.data[CONF_HOST]
     try:
         async with async_get_clientsession(hass).put(
-            f"http://{host}:{WEB_PORT}/api/psn/relay", json={"url": f"{base}/api/ha_ps5/relay/{entry.entry_id}"},
+            f"http://{host}:{WEB_PORT}/api/psn/relay", json={"url": url},
             headers=headers(host), timeout=aiohttp.ClientTimeout(total=8),
         ) as answer:
             if answer.status != 200:
@@ -170,7 +194,7 @@ def _register_actions(hass: HomeAssistant) -> None:
         if wanted:
             entries = [e for e in entries if wanted in (e.entry_id, e.data.get(CONF_HOST), e.title)]
         if len(entries) != 1:
-            raise HomeAssistantError("Name the console (its address) when ha_ps5 has none or several.")
+            raise ServiceValidationError("Name the console (its address) when ha_ps5 has none or several.")
         title_id = await start_title(hass, entries[0], call.data["title"])
         return {"title_id": title_id}
 

@@ -87,8 +87,10 @@ class KeptEvent(Ps5Entity, EventEntity):
 
     @callback
     def _handle_coordinator_update(self) -> None:
-        for item in self.coordinator.data or []:
-            payload = item.get("payload") or {}
-            if item.get("object") == self._key and payload.get("event_type") in self._attr_event_types:
-                self._trigger_event(payload["event_type"], {k: v for k, v in payload.items() if k != "event_type"})
+        if self.coordinator.last_update_success:
+            for item in self.coordinator.data or []:
+                payload = item.get("payload") or {}
+                if item.get("object") == self._key and payload.get("event_type") in self._attr_event_types:
+                    self._trigger_event(payload["event_type"], {k: v for k, v in payload.items() if k != "event_type"})
+                    self.async_write_ha_state()
         self.async_write_ha_state()

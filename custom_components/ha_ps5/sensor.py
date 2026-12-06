@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import Ps5ConfigEntry
 from .const import PREFIX
-from .entity import Ps5Entity, device_info
+from .entity import Ps5Entity, device_info, prefix_of
 
 
 @dataclass(frozen=True)
@@ -98,11 +98,14 @@ class AccountSensor(SensorEntity):
     _attr_has_entity_name = True
     _attr_name = "PSN account"
     _attr_icon = "mdi:sony-playstation"
+    _attr_should_poll = False  # the coordinator's listener writes the state
+    # Up to some thousand trophy sets: kept on the state for the cards, not in the recorder (16 KB limit).
+    _unrecorded_attributes = frozenset({"sets"})
 
     def __init__(self, account, entry) -> None:
         self._account = account
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_psn_account"
-        self.entity_id = f"sensor.{PREFIX}_psn_account"
+        self.entity_id = f"sensor.{prefix_of(entry)}_psn_account"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)
 
     async def async_added_to_hass(self) -> None:
@@ -174,11 +177,13 @@ class TrophyGamesSensor(SensorEntity):
     _attr_has_entity_name = True
     _attr_name = "Trophy games"
     _attr_icon = "mdi:trophy-variant"
+    _attr_should_poll = False  # the coordinator's listener writes the state
+    _unrecorded_attributes = frozenset({"games"})  # every game's attributes: far above the recorder's 16 KB
 
     def __init__(self, games, entry) -> None:
         self._games = games
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_trophy_games"
-        self.entity_id = f"sensor.{PREFIX}_trophy_games"
+        self.entity_id = f"sensor.{prefix_of(entry)}_trophy_games"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)
 
     async def async_added_to_hass(self) -> None:

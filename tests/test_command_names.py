@@ -19,15 +19,19 @@ if source.is_file():
     in_source = set(re.findall(r'ACTION\("([a-z_]+)"\)', source.read_text(encoding="utf-8")))
     assert in_source == KNOWN, f"ps5-ha's commands changed: {sorted(in_source)}; update KNOWN and the integration"
 
-sent = set()
-for py in COMPONENT.glob("*.py"):
-    text = py.read_text(encoding="utf-8")
-    sent |= set(re.findall(r'"/api/command/([a-z_]+)"', text))
-    sent |= set(re.findall(r'f"/api/command/\{self\._action\}"', text) and ["rest", "power_off", "start_game"])
-
-assert sent, "no command found in the integration"
-# The buttons' actions take only the payload "PRESS", as MQTT's buttons send it.
 button = (COMPONENT / "button.py").read_text(encoding="utf-8")
+# The buttons' commands, read from their table BUTTONS = (("rest", ...), ...): a typo there is a command ps5-ha
+# does not know.
+table = re.search(r"^BUTTONS = (.+)$", button, re.M)
+assert table, "BUTTONS not found in button.py"
+buttons = set(re.findall(r'\(\s*"([a-z_]+)"\s*,', table.group(1)))
+assert buttons, "no command in BUTTONS"
+
+sent = set(buttons)
+for py in COMPONENT.glob("*.py"):
+    sent |= set(re.findall(r'"/api/command/([a-z_]+)"', py.read_text(encoding="utf-8")))
+
+# The buttons' actions take only the payload "PRESS", as MQTT's buttons send it.
 assert '"/api/command/{self._action}", "PRESS")' in button, "button.py must post the payload PRESS"
 unknown = sent - KNOWN
 assert not unknown, f"the integration sends commands ps5-ha does not know: {sorted(unknown)}; known: {sorted(KNOWN)}"

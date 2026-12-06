@@ -73,7 +73,8 @@ class Console:
         session = async_get_clientsession(self.hass)
         names: dict[str, tuple[str, str | None]] = {}
         try:
-            async with session.get(f"http://{self.host}:{WEB_PORT}/api/psn/games", timeout=aiohttp.ClientTimeout(total=20)) as answer:
+            async with session.get(f"http://{self.host}:{WEB_PORT}/api/psn/games", headers={"X-PS5-HA": "1", **self.headers},
+                                   timeout=aiohttp.ClientTimeout(total=20)) as answer:
                 data = await answer.json() if answer.status == 200 else {}
         except (aiohttp.ClientError, TimeoutError, ValueError):
             data = {}

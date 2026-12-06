@@ -78,10 +78,12 @@ def request(account_id: int | str, pin: int, nonce: bytes) -> tuple[bytes, bytes
 
 def parse_answer(answer: bytes, k0: bytes, nonce: bytes) -> dict[str, str]:
     """The console's answer: "200 OK" and, encrypted after the headers, "Name: value" lines."""
-    lines = answer.split(b"\r\n")
-    if not lines or b"200 OK" not in lines[0]:
-        raise RegisterError(f"the console refused: {lines[0][:60].decode(errors='replace') if lines else 'no answer'}")
-    text = _cfb(k0, nonce, lines[-1], encrypt=False).decode(errors="replace")
+    head, _, body = answer.partition(b"\r\n\r\n")
+    first = head.split(b"\r\n", 1)[0]
+    if b"200 OK" not in first:
+        raise RegisterError(f"the console refused: {first[:60].decode(errors='replace') or 'no answer'}")
+    # The whole body after the headers: the encrypted bytes may hold CR LF themselves.
+    text = _cfb(k0, nonce, body, encrypt=False).decode(errors="replace")
     return dict(line.split(": ", 1) for line in text.split("\r\n") if ": " in line)
 
 
