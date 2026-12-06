@@ -1,15 +1,15 @@
-/* ps5-cards.js: Lovelace cards for the entities ps5-ha sends to Home Assistant.
+/* ps-export-bridge-card.js: Lovelace cards for the entities PS Export Bridge sends to Home Assistant.
  *
- *   custom:ps5-now-playing-card     the running game (or the last one), play time, trophies, frame rate
- *   custom:ps5-trophy-history-card  the latest trophies, also while the console is off
- *   custom:ps5-games-card           every game Home Assistant has an entity for
- *   custom:ps5-dashboard-card       the whole page: header, now playing, live values, temperatures, storage,
- *                                   play time and trophies, laid out like ps5-ha's own web page
+ *   custom:ps-export-bridge-now-playing-card     the running game (or the last one), play time, trophies, frame rate
+ *   custom:ps-export-bridge-trophy-history-card  the latest trophies, also while the console is off
+ *   custom:ps-export-bridge-games-card           every game Home Assistant has an entity for
+ *   custom:ps-export-bridge-dashboard-card       the whole page: header, now playing, live values, temperatures, storage,
+ *                                              play time and trophies, laid out like PS Export Bridge's own web page
  *
  * One file, no build step, no other card needed. Every card has a visual editor; `device` picks the console
  * (else `prefix`, default "ps5", the start of the entity IDs). A missing entity hides its part of the card.
  */
-const PS5_VERSION = "0.9.3";
+const PS5_VERSION = "0.10.0";
 const GRADE = { platinum: "#a5d8ff", gold: "#f5c542", silver: "#d6dbe6", bronze: "#d08b5b" };
 const GRADES = ["platinum", "gold", "silver", "bronze"];
 const TEXT = {
@@ -102,14 +102,14 @@ ha-card{position:relative;overflow:hidden;color:#e7ecff;background:#0b1020;borde
 .empty{color:#5c6890;padding:10px 0}
 :host([preview]) ha-card{max-height:340px;overflow:hidden}
 `;
-/* ps5-ha's own mark, as on its web page and the integration's icon. */
+/* PS Export Bridge's own mark, as on its web page and the integration's icon. */
 const MARK = `<svg width="30" height="30" viewBox="0 0 64 64"><defs><linearGradient id="ps5mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38e1ff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M14 44l18-26 18 26" fill="none" stroke="url(#ps5mk)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="48" r="5" fill="url(#ps5mk)"/></svg>`;
 const PAD = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>`;
 const CUP = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>`;
 const CLOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
 const CAL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`;
 
-/* The consoles a game is for, from its `platform` attribute (ps5-ha 0.30.0), else from the title ID. "PSPC" (the PC
+/* The consoles a game is for, from its `platform` attribute (PS Export Bridge 0.30.0), else from the title ID. "PSPC" (the PC
    version of a PS5 game) is no console and never shows. */
 function platsOf(a) {
   const id = a.title_id || "";
@@ -117,7 +117,7 @@ function platsOf(a) {
 }
 /* What a row of the games table shows beyond the plain attributes. A game of the console carries its grades
    and latest trophy itself; one that only the account has carries the list of its trophies (trophy_list, from
-   ps5-ha 0.40), and both come out of that list. Play time is the longer of the console's and the account's. */
+   PS Export Bridge 0.40), and both come out of that list. Play time is the longer of the console's and the account's. */
 function gameRow(a) {
   const tl = a.trophy_list || {}, list = tl.trophies || [], base = tl.icon_base || "", grades = {};
   /* A game from the account alone carries zeros for its grades: then the list counts. */
@@ -165,7 +165,7 @@ class Ps5Card extends HTMLElement {
     if (!this._config) return;
     this._prefix = devicePrefix(hass, this._config);
     setLocale(hass);
-    /* `off: hide` takes the card away while the console is off: ps5-ha's sensors are unavailable then. */
+    /* `off: hide` takes the card away while the console is off: PS Export Bridge's sensors are unavailable then. */
     this.style.display = this._config.off === "hide" && !ok(hass.states["binary_sensor." + this._e("game_running")]) ? "none" : "";
     /* Draw again only when one of the card's entities changed, so animations and images stay calm. */
     const sig = this._ids().map((id) => { const s = hass.states[id]; return s ? s.last_updated : "-"; }).join("|") + lang(hass);
@@ -332,7 +332,7 @@ ha-card{cursor:pointer}`;
     if (tr && tr.last_trophy && part("latest")) {
       const pic = this._trophyPic(tr.trophy_set, tr.last_trophy_id);
       const col = GRADE[tr.last_grade] || GRADE.gold;
-      /* ps5-ha sends trophy names in the console's language and, where it differs, in English (…_en). */
+      /* PS Export Bridge sends trophy names in the console's language and, where it differs, in English (…_en). */
       const en = L === "en";
       h += `<div class="tro">${pic ? `<img src="${esc(pic)}" alt="">` : ""}<div style="min-width:0">` +
         `<div class="l">${t.latest} · ${esc(ago(tr.last_earned, t, L))}</div><div class="n">${esc((en && tr.last_trophy_en) || tr.last_trophy)}</div>` +
@@ -485,7 +485,7 @@ const PREFIXES = new WeakMap();
 const LIST_OPTIONS = ["sections", "columns", "games", "platforms", "parts", "blocks"];
 function checkLists(config) {
   LIST_OPTIONS.forEach((k) => {
-    if (config && config[k] != null && !Array.isArray(config[k])) throw new Error("ps5-cards: \"" + k + "\" must be a list");
+    if (config && config[k] != null && !Array.isArray(config[k])) throw new Error("ps-export-bridge-card: \"" + k + "\" must be a list");
   });
 }
 /* For a card added from the picker: the prefix of the first console in Home Assistant, else "ps5". */
@@ -554,7 +554,7 @@ function fmtDate(iso) {
 }
 
 Object.assign(TEXT.en, {
-  live: "Live", temps: "Temperatures", storage: "Storage", games: "Games", offline: "PS5 is off", since: "since", valuesfrom: "values from", platform: "Platform", fall: "All", fmissing: "Only trophies still to earn", allearned: "Every trophy of this game is earned.", fstate: { all: "All", done: "100%", open: "Started", none: "Not started", played: "Played" }, ofplayers: "of players", nolist: "The trophy list comes with \"Use the account\" on ps5-ha’s web page.", free: "free", absent: "not connected", ext: "Extended", needsext: "Needs extended values in ps5-ha",
+  live: "Live", temps: "Temperatures", storage: "Storage", games: "Games", offline: "PS5 is off", since: "since", valuesfrom: "values from", platform: "Platform", fall: "All", fmissing: "Only trophies still to earn", allearned: "Every trophy of this game is earned.", fstate: { all: "All", done: "100%", open: "Started", none: "Not started", played: "Played" }, ofplayers: "of players", nolist: "The trophy list comes with \"Use the account\" on PS Export Bridge’s web page.", free: "free", absent: "not connected", ext: "Extended", needsext: "Needs extended values in PS Export Bridge",
   game: "Game", playedH: "Played", sessions: "Sessions", lastp: "Last played",
   lasttr: "Last trophy", up: "up", firmware: "firmware", page: "Console page",
   level: "Level", intotal: "in total", ngames: "games", offshort: "offline", last3h: "last 3 hours", rails: "Power rails", cores: "logical cores", of: "of",
@@ -565,17 +565,17 @@ Object.assign(TEXT.en, {
   offopt: { keep: "Show the last values", hide: "Hide", shrink: "Shrink to one line" },
   mode: { only: "Show only the ticked ones", except: "Show all except the ticked ones" },
   part: { id: "Title ID", run: "Playing for", today: "Today", total: "In total", trophies: "Trophy progress", latest: "Latest trophy", fps: "Frame rate", curve: "Frame rate curve" },
-  form: { device: "PS5 (ps5-ha)", off: "While the PS5 is off", columns: "Columns of the games table (none ticked: all)", account: "Account in the header from", psn_device: "Device of the PlayStation Network integration", sections: "Boxes (none ticked: all but the trophy history)", games: "Games (empty: all)", platforms: "Platforms (none ticked: all)",
+  form: { device: "PS5 (PS Export Bridge)", off: "While the PS5 is off", columns: "Columns of the games table (none ticked: all)", account: "Account in the header from", psn_device: "Device of the PlayStation Network integration", sections: "Boxes (none ticked: all but the trophy history)", games: "Games (empty: all)", platforms: "Platforms (none ticked: all)",
     sections_mode: "Boxes", columns_mode: "Columns", games_mode: "Games", platforms_mode: "Platforms",
     parts_mode: "Parts", parts: "Parts of the card (none ticked: all)", blocks_mode: "Blocks", blocks: "Blocks below the row (none ticked: both)",
     trophy_sort: "Sort trophies by", idle: "While no game runs", fps_minutes: "Frame rate curve", count: "Number", sort: "Sort by", title: "Title" },
-  help: { account: "ps5-ha sends the account itself once \"Use the account\" is on at its web page.", psn_device: "Only for \"PlayStation Network integration\" above.", games: "The game entities, image.…_game_…" },
-  opt: { games: "Games (play time and trophies)", mqtt: "ps5-ha (MQTT)", integration: "PlayStation Network integration", none: "Do not show", now: "Now playing", live: "Live", temps: "Temperatures", cpu: "CPU and power rails (extended values)", storage: "Storage",
+  help: { account: "PS Export Bridge sends the account itself once \"Use the account\" is on at its web page.", psn_device: "Only for \"PlayStation Network integration\" above.", games: "The game entities, image.…_game_…" },
+  opt: { games: "Games (play time and trophies)", mqtt: "PS Export Bridge (MQTT)", integration: "PlayStation Network integration", none: "Do not show", now: "Now playing", live: "Live", temps: "Temperatures", cpu: "CPU and power rails (extended values)", storage: "Storage",
     history: "Trophy history", progress: "Progress", recent: "Most recent", name: "Name", played: "Play time",
     last: "Show the last game", hide: "Hide the box", 10: "10 minutes", 30: "30 minutes", 60: "1 hour", 180: "3 hours" },
 });
 Object.assign(TEXT.de, {
-  live: "Live", temps: "Temperaturen", storage: "Speicher", games: "Spiele", offline: "PS5 ist aus", since: "seit", valuesfrom: "Werte von", platform: "Plattform", fall: "Alle", fmissing: "Nur fehlende Trophäen", allearned: "Alle Trophäen dieses Spiels sind geholt.", fstate: { all: "Alle", done: "100 %", open: "Angefangen", none: "Nicht begonnen", played: "Gespielt" }, ofplayers: "der Spieler", nolist: "Die Trophäen-Liste kommt mit \"Use the account\" auf der Webseite von ps5-ha.", free: "frei", absent: "nicht angesteckt", ext: "Erweitert", needsext: "Braucht erweiterte Werte in ps5-ha",
+  live: "Live", temps: "Temperaturen", storage: "Speicher", games: "Spiele", offline: "PS5 ist aus", since: "seit", valuesfrom: "Werte von", platform: "Plattform", fall: "Alle", fmissing: "Nur fehlende Trophäen", allearned: "Alle Trophäen dieses Spiels sind geholt.", fstate: { all: "Alle", done: "100 %", open: "Angefangen", none: "Nicht begonnen", played: "Gespielt" }, ofplayers: "der Spieler", nolist: "Die Trophäen-Liste kommt mit \"Use the account\" auf der Webseite von PS Export Bridge.", free: "frei", absent: "nicht angesteckt", ext: "Erweitert", needsext: "Braucht erweiterte Werte in PS Export Bridge",
   game: "Spiel", playedH: "Gespielt", sessions: "Sitzungen", lastp: "Zuletzt gespielt",
   lasttr: "Letzte Trophäe", up: "läuft seit", firmware: "Firmware", page: "Seite der Konsole",
   level: "Level", intotal: "insgesamt", ngames: "Spiele", offshort: "aus", last3h: "letzte 3 Stunden", rails: "Stromschienen", cores: "logische Kerne", of: "von",
@@ -586,20 +586,20 @@ Object.assign(TEXT.de, {
   offopt: { keep: "Letzte Werte zeigen", hide: "Ausblenden", shrink: "Auf eine Zeile verkleinern" },
   mode: { only: "Nur die angehakten zeigen", except: "Alle außer den angehakten zeigen" },
   part: { id: "Title ID", run: "Am Stück", today: "Heute", total: "Insgesamt", trophies: "Trophäen-Fortschritt", latest: "Neueste Trophäe", fps: "Bildrate", curve: "Bildraten-Kurve" },
-  form: { device: "PS5 (ps5-ha)", off: "Wenn die PS5 aus ist", columns: "Spalten der Spiele-Tabelle (keine angehakt: alle)", account: "Konto in der Kopfzeile aus", psn_device: "Gerät der PlayStation-Network-Integration", sections: "Kästen (keiner angehakt: alle außer Trophäen-Verlauf)", games: "Spiele (leer: alle)", platforms: "Plattformen (keine angehakt: alle)",
+  form: { device: "PS5 (PS Export Bridge)", off: "Wenn die PS5 aus ist", columns: "Spalten der Spiele-Tabelle (keine angehakt: alle)", account: "Konto in der Kopfzeile aus", psn_device: "Gerät der PlayStation-Network-Integration", sections: "Kästen (keiner angehakt: alle außer Trophäen-Verlauf)", games: "Spiele (leer: alle)", platforms: "Plattformen (keine angehakt: alle)",
     sections_mode: "Kästen", columns_mode: "Spalten", games_mode: "Spiele", platforms_mode: "Plattformen",
     parts_mode: "Teile", parts: "Teile der Karte (keiner angehakt: alle)", blocks_mode: "Blöcke", blocks: "Blöcke unter der Zeile (keiner angehakt: beide)",
     trophy_sort: "Trophäen sortieren nach", idle: "Ohne laufendes Spiel", fps_minutes: "FPS-Kurve", count: "Anzahl", sort: "Sortieren nach", title: "Titel" },
-  help: { account: "ps5-ha sendet das Konto selbst, sobald auf seiner Webseite \"Use the account\" an ist.", psn_device: "Nur für \"PlayStation-Network-Integration\" oben.", games: "Die Spiel-Entitäten, image.…_game_…" },
-  opt: { games: "Spiele (Spielzeit und Trophäen)", mqtt: "ps5-ha (MQTT)", integration: "PlayStation-Network-Integration", none: "Nicht anzeigen", now: "Läuft gerade", live: "Live", temps: "Temperaturen", cpu: "CPU und Stromschienen (erweiterte Werte)", storage: "Speicher",
+  help: { account: "PS Export Bridge sendet das Konto selbst, sobald auf seiner Webseite \"Use the account\" an ist.", psn_device: "Nur für \"PlayStation-Network-Integration\" oben.", games: "Die Spiel-Entitäten, image.…_game_…" },
+  opt: { games: "Spiele (Spielzeit und Trophäen)", mqtt: "PS Export Bridge (MQTT)", integration: "PlayStation-Network-Integration", none: "Nicht anzeigen", now: "Läuft gerade", live: "Live", temps: "Temperaturen", cpu: "CPU und Stromschienen (erweiterte Werte)", storage: "Speicher",
     history: "Trophäen-Verlauf", progress: "Fortschritt", recent: "Zuletzt", name: "Name", played: "Spielzeit",
     last: "Letztes Spiel zeigen", hide: "Kasten ausblenden", 10: "10 Minuten", 30: "30 Minuten", 60: "1 Stunde", 180: "3 Stunden" },
 });
 
 /* The editors: Home Assistant draws them from these forms, in the language of its interface. */
 const uiText = () => { const h = typeof document !== "undefined" && document.querySelector("home-assistant"); return TEXT[lang(h && h.hass)]; };
-const F_DEVICE = { name: "device", selector: { device: { filter: [{ integration: "mqtt", manufacturer: "Sony Interactive Entertainment" }, { integration: "ha_ps5" }] } } };
-const F_GAMES_LIST = { name: "games", selector: { entity: { multiple: true, filter: [{ domain: "image", integration: "mqtt" }, { domain: "image", integration: "ha_ps5" }] } } };
+const F_DEVICE = { name: "device", selector: { device: { filter: [{ integration: "mqtt", manufacturer: "Sony Interactive Entertainment" }, { integration: "ps_export_bridge" }] } } };
+const F_GAMES_LIST = { name: "games", selector: { entity: { multiple: true, filter: [{ domain: "image", integration: "mqtt" }, { domain: "image", integration: "ps_export_bridge" }] } } };
 /* labels: the name of another set of labels in TEXT than "opt", where a value means something else there. */
 const pick = (name, values, more, labels) => ({ name, selector: { select: Object.assign({ mode: "dropdown",
   options: values.map((v) => ({ value: String(v), label: uiText()[labels || "opt"][v] || String(v) })) }, more) } });
@@ -835,7 +835,7 @@ class Ps5DashboardCard extends Ps5Card {
     this._prefix = devicePrefix(hass, this._config);
     setLocale(hass);
     const L = lang(hass);
-    /* The CPU box needs the per-core or per-rail sensors, which ps5-ha only sends with extended values. */
+    /* The CPU box needs the per-core or per-rail sensors, which PS Export Bridge only sends with extended values. */
     const ext = this._has("cpu") && !!(this._list("cpu_core_").length || this._list("power_rail_").length);
     if (!this._built || this._L !== L || this._ext !== ext) { this._ext = ext; this._build(L); }
     this._kids.forEach((k) => { k.hass = hass; });
@@ -894,8 +894,8 @@ class Ps5DashboardCard extends Ps5Card {
       (this._has("history") ? `<div id="history"></div>` : "") + `</div></ha-card>`;
     this._kids = [];
     const base = { device: c.device, prefix: c.prefix, platforms: c.platforms, platforms_mode: c.platforms_mode };
-    if (this._has("now")) this._kid("ps5-now-playing-card", Object.assign({ idle: c.idle, fps_minutes: c.fps_minutes }, base), "now");
-    if (this._has("history")) this._kid("ps5-trophy-history-card", Object.assign({ count: 10 }, base), "history");
+    if (this._has("now")) this._kid("ps-export-bridge-now-playing-card", Object.assign({ idle: c.idle, fps_minutes: c.fps_minutes }, base), "now");
+    if (this._has("history")) this._kid("ps-export-bridge-trophy-history-card", Object.assign({ count: 10 }, base), "history");
     this._built = true; this._L = L; this._sig = null; this._html = {};
   }
   /* Writes a part of the page only when its text changed. */
@@ -958,7 +958,7 @@ class Ps5DashboardCard extends Ps5Card {
     const hass = this._hass, c = this._config, L = this._L, t = TEXT[L], e = (k) => "sensor." + this._e(k);
     const date = fmtDate;
     const power = hass.states["binary_sensor." + this._e("game_running")], running = (power || {}).state === "on";
-    /* The console is off when ps5-ha's sensors are unavailable. `off` says what the boxes that need it do then:
+    /* The console is off when PS Export Bridge's sensors are unavailable. `off` says what the boxes that need it do then:
        keep their last values, go, or shrink to one line. Boxes that live on without it (games, history) stay. */
     const off = !ok(power), offMode = off ? ({ hide: "hide", shrink: "shrink" }[c.off] || "keep") : "";
     this._offAt = off && power && power.last_changed ? Date.parse(power.last_changed) : 0;
@@ -1020,7 +1020,7 @@ class Ps5DashboardCard extends Ps5Card {
     }
     if (this._has("storage")) {
       this._set("#storage .bd", `<div class="disks">` + ["free_space", "free_ext", "free_usb"].map((k) => { const v = this._num(k), tot = num(((this._st(e(k)) || {}).attributes || {}).total), gb = (n) => n >= 1000 ? (n / 1000).toFixed(2) + " TB" : n.toFixed(0) + " GB";
-        /* ps5-ha 0.29.0 sends the drive's size as the attribute "total"; with it, how full the drive is. */
+        /* PS Export Bridge 0.29.0 sends the drive's size as the attribute "total"; with it, how full the drive is. */
         if (v != null && tot) return `<div class="disk full" data-e="${e(k)}"><div class="top"><b style="font-size:14px">${t.disk[k]}</b><span>${gb(v)} ${t.free} ${t.of} ${gb(tot)}</span></div><div class="tk"><i style="width:${Math.max(0, Math.min(100, 100 * (1 - v / tot))).toFixed(1)}%"></i></div></div>`;
         return `<div class="disk" data-e="${e(k)}"><div><b style="font-size:14px">${t.disk[k]}</b><br><span>${v == null ? t.absent : t.free}</span></div><b class="num">${v == null ? "–" : v >= 1000 ? (v / 1000).toFixed(2) + " TB" : v.toFixed(0) + " GB"}</b></div>`; }).join("") + `</div>`);
     }
@@ -1080,7 +1080,7 @@ class Ps5DashboardCard extends Ps5Card {
     }
   }
 }
-/* The account in the header comes from ps5-ha itself (sensor.<prefix>_psn_account, with "Use the account" on its
+/* The account in the header comes from PS Export Bridge itself (sensor.<prefix>_psn_account, with "Use the account" on its
    web page) or from Home Assistant's PlayStation Network integration; psn_device only counts for the latter. */
 Ps5DashboardCard.getConfigForm = form(() => [F_DEVICE, F_OFF(true), pick("account", ["mqtt", "integration", "none"]),
   { name: "psn_device", selector: { device: { filter: [{ integration: "playstation_network" }] } } },
@@ -1205,23 +1205,23 @@ ha-card{container-type:inline-size}
 Ps5CompactPlusCard.getConfigForm = form(() => [F_DEVICE, F_OFF(), F_MODE("blocks"), pick("blocks", ["temps", "storage"], { multiple: true, mode: "list" })]);
 
 const CARDS = [
-  ["ps5-compact-card", Ps5CompactCard, "PS5 compact", "The running game in one row with gauges for frame rate, GPU, CPU and power."],
-  ["ps5-compact-plus-card", Ps5CompactPlusCard, "PS5 compact plus", "The compact row, and below it the temperatures and the free space of the drives as slim bars."],
-  ["ps5-header-card", Ps5HeaderCard, "PS5 header", "The console with uptime and address, and the PlayStation Network account with level and trophies."],
-  ["ps5-live-card", Ps5LiveCard, "PS5 live values", "Temperature, power, CPU load, fan, GPU clock and GPU power with curves."],
-  ["ps5-temperatures-card", Ps5TemperaturesCard, "PS5 temperatures", "CPU and SoC temperatures with a curve, the single sensors with extended values."],
-  ["ps5-cpu-card", Ps5CpuCard, "PS5 CPU and power rails", "Load per core and power per rail; needs extended values in ps5-ha."],
-  ["ps5-storage-card", Ps5StorageCard, "PS5 storage", "Free space on the internal, extended and USB storage."],
-  ["ps5-play-time-card", Ps5PlayTimeCard, "PS5 play time", "Play time, sessions and the last day played per game."],
-  ["ps5-trophies-card", Ps5TrophiesCard, "PS5 trophies", "Trophy progress per game with the latest trophy."],
-  ["ps5-dashboard-card", Ps5DashboardCard, "PS5 dashboard", "The whole page: now playing, live values, temperatures, storage, play time and trophies."],
-  ["ps5-now-playing-card", Ps5NowPlayingCard, "PS5 now playing", "The running game with art, play time, trophies and frame rate; the last game when none runs."],
-  ["ps5-trophy-history-card", Ps5TrophyHistoryCard, "PS5 trophy history", "The latest trophies with icons, also while the console is off."],
-  ["ps5-games-card", Ps5GamesCard, "PS5 games", "Every game with icon, trophy progress and play time."],
+  ["ps-export-bridge-compact-card", Ps5CompactCard, "PS Export Bridge compact", "The running game in one row with gauges for frame rate, GPU, CPU and power."],
+  ["ps-export-bridge-compact-plus-card", Ps5CompactPlusCard, "PS Export Bridge compact plus", "The compact row, and below it the temperatures and the free space of the drives as slim bars."],
+  ["ps-export-bridge-header-card", Ps5HeaderCard, "PS Export Bridge header", "The console with uptime and address, and the PlayStation Network account with level and trophies."],
+  ["ps-export-bridge-live-card", Ps5LiveCard, "PS Export Bridge live values", "Temperature, power, CPU load, fan, GPU clock and GPU power with curves."],
+  ["ps-export-bridge-temperatures-card", Ps5TemperaturesCard, "PS Export Bridge temperatures", "CPU and SoC temperatures with a curve, the single sensors with extended values."],
+  ["ps-export-bridge-cpu-card", Ps5CpuCard, "PS Export Bridge CPU and power rails", "Load per core and power per rail; needs extended values in PS Export Bridge."],
+  ["ps-export-bridge-storage-card", Ps5StorageCard, "PS Export Bridge storage", "Free space on the internal, extended and USB storage."],
+  ["ps-export-bridge-play-time-card", Ps5PlayTimeCard, "PS Export Bridge play time", "Play time, sessions and the last day played per game."],
+  ["ps-export-bridge-trophies-card", Ps5TrophiesCard, "PS Export Bridge trophies", "Trophy progress per game with the latest trophy."],
+  ["ps-export-bridge-dashboard-card", Ps5DashboardCard, "PS Export Bridge dashboard", "The whole page: now playing, live values, temperatures, storage, play time and trophies."],
+  ["ps-export-bridge-now-playing-card", Ps5NowPlayingCard, "PS Export Bridge now playing", "The running game with art, play time, trophies and frame rate; the last game when none runs."],
+  ["ps-export-bridge-trophy-history-card", Ps5TrophyHistoryCard, "PS Export Bridge trophy history", "The latest trophies with icons, also while the console is off."],
+  ["ps-export-bridge-games-card", Ps5GamesCard, "PS Export Bridge games", "Every game with icon, trophy progress and play time."],
 ];
 window.customCards = window.customCards || [];
 for (const [tag, cls, name, description] of CARDS) {
   if (!customElements.get(tag)) customElements.define(tag, cls);
   if (!window.customCards.some((c) => c.type === tag)) window.customCards.push({ type: tag, name, description, preview: true });
 }
-console.info("%c PS5-CARDS %c " + PS5_VERSION + " ", "background:#8b5cf6;color:#fff;font-weight:700", "background:#0b1020;color:#38e1ff");
+console.info("%c PS EXPORT BRIDGE CARDS %c " + PS5_VERSION + " ", "background:#8b5cf6;color:#fff;font-weight:700", "background:#0b1020;color:#38e1ff");
