@@ -1,6 +1,9 @@
 {
   "domain": "ha_ps5",
   "name": "ha_ps5",
+  "categories": [
+    "media_entertainment.gaming"
+  ],
   "codeowners": [
     "@corgan2222"
   ],
@@ -14,13 +17,10 @@
   "documentation": "https://github.com/corgan2222/ha_ps5",
   "integration_type": "device",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/corgan2222/ha_ps5/issues",
   "requirements": [],
   "version": "0.6.3",
-  "issue_tracker": "https://github.com/corgan2222/ha_ps5/issues",
   "zeroconf": [
     "_ha-ps5._tcp.local."
-  ],
-  "categories": [
-    "media_entertainment.gaming"
   ]
 }
