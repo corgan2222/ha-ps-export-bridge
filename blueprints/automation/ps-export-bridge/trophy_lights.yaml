@@ -4,20 +4,20 @@ blueprint:
     When the PS5 earns a trophy, the chosen lights turn the trophy's colour (platinum blue, gold,
     silver, bronze) for a few seconds and then go back to how they were, including lights that were off.
   domain: automation
-  author: ps5-ha
+  author: PS Export Bridge
   homeassistant:
     min_version: "2026.7.0"
   input:
     trophy_event:
       name: Trophy event
-      description: The event entity of ps5-ha, usually event.ps5_trophy.
+      description: The trophy event entity, usually event.ps_export_bridge_trophy (event.ps5_trophy over MQTT).
       selector:
         entity:
           filter:
             - domain: event
               integration: mqtt
             - domain: event
-              integration: ha_ps5
+              integration: ps_export_bridge
     grades:
       name: Trophies
       default: [bronze, silver, gold, platinum]

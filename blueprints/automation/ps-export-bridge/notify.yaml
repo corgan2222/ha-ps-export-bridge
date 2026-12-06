@@ -3,10 +3,10 @@ blueprint:
   description: >-
     Shows a notification with a title and, if you pick a camera, its current picture on the PS5 while
     something turns on: a doorbell, a motion or person sensor, the washing machine being done.
-    Sends to the topic ps5/<console ID>/command/notify of ps5-ha. A console in rest mode or switched off
+    Sends to the topic ps5/<console ID>/command/notify of PS Export Bridge. A console in rest mode or switched off
     does not get it.
   domain: automation
-  author: ps5-ha
+  author: PS Export Bridge
   homeassistant:
     min_version: "2024.10.0"
   input:
@@ -63,7 +63,7 @@ blueprint:
       input:
         console_id:
           name: Console ID
-          description: The ID in the topics of ps5-ha, ps5/<console ID>/... It is shown on the ps5-ha page.
+          description: The ID in the topics of PS Export Bridge, ps5/<console ID>/... It is shown on the payload's web page.
           selector:
             text:
         ha_url:

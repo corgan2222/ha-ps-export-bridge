@@ -3,22 +3,22 @@ blueprint:
   description: >-
     Once the running game has been played longer than the limit today, a notification on the TV says
     so. If you want, the console goes into rest mode after a grace period. Play time today counts per
-    game, as ps5-ha reports it in sensor.ps5_play_today.
+    game, as PS Export Bridge reports it in its "Played today" sensor.
   domain: automation
-  author: ps5-ha
+  author: PS Export Bridge
   homeassistant:
     min_version: "2024.10.0"
   input:
     play_today:
       name: Played today
-      description: The ps5-ha sensor with the minutes of the running game today, usually sensor.ps5_play_today.
+      description: The sensor with the minutes of the running game today, usually sensor.ps_export_bridge_play_today (sensor.ps5_play_today over MQTT).
       selector:
         entity:
           filter:
             - domain: sensor
               integration: mqtt
             - domain: sensor
-              integration: ha_ps5
+              integration: ps_export_bridge
     limit:
       name: Limit
       default: 120
@@ -30,14 +30,14 @@ blueprint:
           unit_of_measurement: min
     notify_entity:
       name: Notification on the TV
-      description: The notify entity of ps5-ha, usually notify.ps5_notify.
+      description: The notify entity, usually notify.ps_export_bridge_notify (notify.ps5_notify over MQTT).
       selector:
         entity:
           filter:
             - domain: notify
               integration: mqtt
             - domain: notify
-              integration: ha_ps5
+              integration: ps_export_bridge
     message:
       name: Message
       default: Play time for today is up.
@@ -45,13 +45,13 @@ blueprint:
         text:
     rest:
       name: Put the console in rest mode
-      description: Needs power actions switched on in ps5-ha, which makes the button entity.
+      description: Needs power actions switched on in PS Export Bridge, which makes the button entity.
       default: false
       selector:
         boolean:
     rest_button:
       name: Rest mode button
-      description: Usually button.ps5_rest.
+      description: Usually button.ps_export_bridge_rest (button.ps5_rest over MQTT).
       default: ""
       selector:
         entity:
@@ -59,7 +59,7 @@ blueprint:
             - domain: button
               integration: mqtt
             - domain: button
-              integration: ha_ps5
+              integration: ps_export_bridge
     grace:
       name: Grace period before rest mode
       default: 10
