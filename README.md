@@ -35,6 +35,30 @@ into Home Assistant entities, on a device called "PS5".
 - 🌙 **Waking from rest mode**, rest mode, power off, starting a game, notifications on the TV.
 - 🃏 **Dashboard cards** brought along, no resource to add by hand.
 
+## 📟 The device
+
+Everything sits on one device: the media player with the running game, the game to start, rest mode and power off,
+and below them every sensor. The activity shows what the console did.
+
+<table>
+  <tr>
+    <td><img src="./docs/screenshots/device.jpg" alt="The PS5 device in Home Assistant" /></td>
+    <td><img src="./docs/screenshots/device-sensors.jpg" alt="The device's sensors and activity" /></td>
+  </tr>
+</table>
+
+## 📸 Screenshots and videos
+
+The console's captures show up in Home Assistant's media browser under "PS5", sorted by game, each game with its
+icon and the number of files. A click plays a video or opens a screenshot; nothing is copied to Home Assistant.
+
+<table>
+  <tr>
+    <td><img src="./docs/screenshots/media-screenshots.jpg" alt="Screenshots by game in the media browser" /></td>
+    <td><img src="./docs/screenshots/media-videos.jpg" alt="Videos by game in the media browser" /></td>
+  </tr>
+</table>
+
 ## 🧭 MQTT or this integration?
 
 ps5-ha can reach Home Assistant in two ways. Both make the same entities; this integration adds the rest.
@@ -112,6 +136,10 @@ in the "Add card" dialog, search for "PS5" and choose the device. Every card has
 <summary><b>📜 The whole page in one card</b></summary>
 <p align="center"><img src="./docs/screenshots/dashboard.png" width="900" alt="The dashboard card" /></p>
 </details>
+
+Each card has a visual editor with a live preview:
+
+<p align="center"><img src="./docs/screenshots/editor-compact-plus.jpg" width="672" alt="The editor of the compact plus card" /></p>
 
 All cards and their options are in the [ha_ps5_cards README](https://github.com/corgan2222/ha_ps5_cards#readme).
 
