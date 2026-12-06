@@ -1,0 +1,92 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "PS Export Bridge",
+        "description": "Adresse der Konsole und den sechsstelligen Code eingeben, den die Webseite von PS Export Bridge unter \"Connect to Home Assistant\" → PS Export Bridge integration zeigt.",
+        "data": {
+          "host": "Adresse der Konsole",
+          "code": "Code"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Name der PS5 in deinem Netz.",
+          "code": "Sechs Ziffern von der Webseite von PS Export Bridge: „Connect to Home Assistant“, PS Export Bridge integration, „Show a code“. Er gilt einmal und fünf Minuten lang."
+        }
+      },
+      "code": {
+        "title": "PS Export Bridge",
+        "description": "{model} unter {host} gefunden. Die Webseite von PS Export Bridge öffnen (Adresse der Konsole, Port 9161), \"PS Export Bridge integration\" wählen und den sechsstelligen Code eingeben, den sie zeigt.",
+        "data": {
+          "code": "Code"
+        },
+        "data_description": {
+          "code": "Sechs Ziffern von der Webseite von PS Export Bridge: „Connect to Home Assistant“, PS Export Bridge integration, „Show a code“. Er gilt einmal und fünf Minuten lang."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neu koppeln",
+        "description": "Die Konsole unter {host} hat das Token abgelehnt: PS Export Bridge wurde neu installiert oder hat ein Passwort für die Webseite bekommen. Lass dir auf der Webseite von PS Export Bridge unter „Connect to Home Assistant“ → PS Export Bridge integration einen neuen Code zeigen und gib ihn hier ein.",
+        "data": {
+          "code": "Code"
+        },
+        "data_description": {
+          "code": "Sechs Ziffern; sie gelten einmal und fünf Minuten lang."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die Konsole antwortet nicht. Ist sie an, und läuft PS Export Bridge 0.48 oder neuer?",
+      "invalid_code": "Die Konsole hat den Code abgelehnt. Er gilt einmal und fünf Minuten: auf der Webseite von PS Export Bridge einen neuen zeigen lassen.",
+      "too_old": "PS Export Bridge auf der Konsole ist älter als 0.48 und kann nicht koppeln. Erst aktualisieren."
+    },
+    "abort": {
+      "already_configured": "Diese Konsole ist schon eingerichtet.",
+      "not_ps_export_bridge": "Das ist nicht PS Export Bridge.",
+      "reauth_successful": "Neu gekoppelt.",
+      "wrong_console": "Dieser Code stammt von einer anderen Konsole."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PS Export Bridge",
+        "data": {
+          "direct": "Direkt mit PS Export Bridge auf der Konsole reden (ohne MQTT)",
+          "npsso": "NPSSO (optional)",
+          "pin": "PIN aus „Gerät verknüpfen“ (koppelt zum Wecken)",
+          "credential": "Remote-Play-Credential (optional, zum Wecken)"
+        },
+        "data_description": {
+          "direct": "Die Integration fragt PS Export Bridge selbst und legt die Entitäten der Konsole an. Den Broker dann auf seiner Webseite leer lassen, sonst entstehen dieselben Entitäten doppelt.",
+          "npsso": "Leer lassen, wenn PS Export Bridge das Konto hat oder die PlayStation-Network-Integration läuft. Aus der PlayStation-Network-Integration von Home Assistant vorausgefüllt, wenn sie läuft.",
+          "credential": "Weckt die PS5 über das Netzwerk aus dem Ruhemodus. Die dezimale user-credential oder der 16-stellige RegistKey einer Remote-Play-Registrierung mit dieser Konsole. Ohne sie weckt Sonys Cloud, die nur Konsolen kennt, die im PlayStation Network angemeldet sind.",
+          "pin": "Auf der PS5: Einstellungen → System → Remote Play → Remote Play aktivieren → Gerät verknüpfen. Die 8 Ziffern von dort eintragen; die PIN gilt einige Minuten. Die Integration koppelt und speichert die Credential unten."
+        },
+        "description": "Das PlayStation-Network-Konto kommt von PS Export Bridge, wenn dort der Konto-Kasten verbunden ist, sonst aus der PlayStation-Network-Integration von Home Assistant, solange sie läuft (ihr NPSSO wird übernommen und an PS Export Bridge weitergegeben, hier ist nichts einzutragen), sonst über das NPSSO unten. So bekommst du es: im Browser bei https://www.playstation.com anmelden, dann https://ca.account.sony.com/api/v1/ssocookie öffnen und die 64 Zeichen nach \"npsso\" kopieren. Es wirkt wie ein Passwort für das Konto und bleibt in den Einstellungen dieser Integration."
+      }
+    },
+    "error": {
+      "npsso_format": "Ein NPSSO besteht aus 64 Buchstaben und Ziffern.",
+      "npsso_refused": "Sony lehnt das NPSSO ab: {error}",
+      "credential_format": "Weder eine dezimale Credential noch ein 16-stelliger RegistKey.",
+      "pin_failed": "Kopplung fehlgeschlagen: {error}"
+    }
+  },
+  "services": {
+    "start_game": {
+      "name": "Spiel starten",
+      "description": "Startet ein Spiel oder eine App auf der PS5 nach Name oder Title ID. Über PS Export Bridge auf der Konsole, solange es antwortet, sonst über Sonys Cloud.",
+      "fields": {
+        "title": {
+          "name": "Spiel",
+          "description": "Name (oder ein Teil davon) oder Title ID, etwa PPSA38500."
+        },
+        "console": {
+          "name": "Konsole",
+          "description": "Adresse der Konsole; nur bei mehreren Konsolen nötig."
+        }
+      }
+    }
+  }
+}

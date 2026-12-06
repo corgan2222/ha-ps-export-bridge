@@ -1,4 +1,4 @@
-"""How ha_ps5 finds a game by name or title ID (custom_components/ha_ps5/titles.py).
+"""How the integration finds a game by name or title ID (custom_components/ps_export_bridge/titles.py).
 
     python tests/test_find_title.py
 """
@@ -6,7 +6,7 @@
 import importlib.util
 from pathlib import Path
 
-path = Path(__file__).resolve().parent.parent / "custom_components" / "ha_ps5" / "titles.py"
+path = Path(__file__).resolve().parent.parent / "custom_components" / "ps_export_bridge" / "titles.py"
 spec = importlib.util.spec_from_file_location("titles", path)
 titles = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(titles)

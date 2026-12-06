@@ -1,4 +1,4 @@
-"""The config flow (user, zeroconf, code, reauth) and the options flow of ha_ps5. Nothing reaches the network:
+"""The config flow (user, zeroconf, code, reauth) and the options flow of PS Export Bridge. Nothing reaches the network:
 pair, the PlayStation Network client and the Remote Play registration are patched."""
 
 from ipaddress import ip_address
@@ -15,11 +15,11 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ha_ps5.config_flow import CONF_CODE, CONF_PIN, PairError, pair
-from custom_components.ha_ps5.const import (CONF_CONSOLE_ID, CONF_CREDENTIAL, CONF_DIRECT, CONF_NPSSO, CONF_TOKEN,
+from custom_components.ps_export_bridge.config_flow import CONF_CODE, CONF_PIN, PairError, pair
+from custom_components.ps_export_bridge.const import (CONF_CONSOLE_ID, CONF_CREDENTIAL, CONF_DIRECT, CONF_NPSSO, CONF_TOKEN,
                                             DEFAULT_PORT, DOMAIN, WEB_PORT)
-from custom_components.ha_ps5.psn import PsnError
-from custom_components.ha_ps5.remoteplay import RegisterError
+from custom_components.ps_export_bridge.psn import PsnError
+from custom_components.ps_export_bridge.remoteplay import RegisterError
 
 HOST = "192.0.2.10"
 NEW_HOST = "192.0.2.20"
@@ -32,7 +32,7 @@ OTHER_NPSSO = "b" * 64
 REGIST_KEY = "3132333435363738"
 CREDENTIAL = str(0x12345678)
 
-PAIR = "custom_components.ha_ps5.config_flow.pair"
+PAIR = "custom_components.ps_export_bridge.config_flow.pair"
 
 
 def _entry(hass: HomeAssistant, **options) -> MockConfigEntry:
@@ -46,8 +46,8 @@ def _entry(hass: HomeAssistant, **options) -> MockConfigEntry:
 
 def _zeroconf(host: str = HOST, properties: dict | None = None) -> ZeroconfServiceInfo:
     return ZeroconfServiceInfo(
-        ip_address=ip_address(host), ip_addresses=[ip_address(host)], hostname="ps5.local.", name="PS5._ha-ps5._tcp.local.",
-        port=WEB_PORT, type="_ha-ps5._tcp.local.",
+        ip_address=ip_address(host), ip_addresses=[ip_address(host)], hostname="ps5.local.", name="PS5._ps-bridge._tcp.local.",
+        port=WEB_PORT, type="_ps-bridge._tcp.local.",
         properties={"id": CONSOLE_ID, "model": "PS5 Pro"} if properties is None else properties,
     )
 
@@ -140,11 +140,11 @@ async def test_zeroconf_model_defaults_to_ps5(hass: HomeAssistant) -> None:
     assert result["description_placeholders"] == {"host": HOST, "model": "PS5"}
 
 
-async def test_zeroconf_not_ps5_ha(hass: HomeAssistant) -> None:
+async def test_zeroconf_not_ps_export_bridge(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_ZEROCONF},
                                                        data=_zeroconf(properties={"model": "PS5"}))
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "not_ps5_ha"
+    assert result["reason"] == "not_ps_export_bridge"
 
 
 async def test_zeroconf_already_configured_updates_host(hass: HomeAssistant) -> None:
@@ -223,7 +223,7 @@ async def test_reauth_wrong_console(hass: HomeAssistant) -> None:
     assert entry.data[CONF_TOKEN] == "old"
 
 
-# pair itself, against a mocked ps5-ha.
+# pair itself, against a mocked payload.
 
 PAIR_URL = f"http://{HOST}:{WEB_PORT}/api/pair"
 
@@ -250,10 +250,10 @@ async def test_pair_refused(hass: HomeAssistant, aioclient_mock, answer: dict, r
 
 # The options flow.
 
-SIGN_IN = "custom_components.ha_ps5.config_flow.PsnClient.sign_in"
-PSN_GET = "custom_components.ha_ps5.config_flow.PsnClient.get"
-REGISTER = "custom_components.ha_ps5.config_flow.register"
-BORROWED = "custom_components.ha_ps5.config_flow.borrowed_npsso"
+SIGN_IN = "custom_components.ps_export_bridge.config_flow.PsnClient.sign_in"
+PSN_GET = "custom_components.ps_export_bridge.config_flow.PsnClient.get"
+REGISTER = "custom_components.ps_export_bridge.config_flow.register"
+BORROWED = "custom_components.ps_export_bridge.config_flow.borrowed_npsso"
 
 
 def _options(**changes) -> dict:
