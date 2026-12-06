@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from homeassistant.components.notify import NotifyEntity
+from homeassistant.components.notify import NotifyEntity, NotifyEntityFeature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -24,6 +24,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
 
 class Ps5Notify(Ps5Entity, NotifyEntity):
     """Sends {"title", "message"} to /api/command/notify."""
+
+    _attr_supported_features = NotifyEntityFeature.TITLE  # without it Home Assistant drops the title
 
     def __init__(self, coordinator, entry) -> None:
         super().__init__(coordinator, entry, "notify", "Notification", "notify")

@@ -14,8 +14,11 @@ blueprint:
       description: The ps5-ha sensor with the minutes of the running game today, usually sensor.ps5_play_today.
       selector:
         entity:
-          domain: sensor
-          integration: mqtt
+          filter:
+            - domain: sensor
+              integration: mqtt
+            - domain: sensor
+              integration: ha_ps5
     limit:
       name: Limit
       default: 120
@@ -30,8 +33,11 @@ blueprint:
       description: The notify entity of ps5-ha, usually notify.ps5_notify.
       selector:
         entity:
-          domain: notify
-          integration: mqtt
+          filter:
+            - domain: notify
+              integration: mqtt
+            - domain: notify
+              integration: ha_ps5
     message:
       name: Message
       default: Play time for today is up.
@@ -49,8 +55,11 @@ blueprint:
       default: ""
       selector:
         entity:
-          domain: button
-          integration: mqtt
+          filter:
+            - domain: button
+              integration: mqtt
+            - domain: button
+              integration: ha_ps5
     grace:
       name: Grace period before rest mode
       default: 10

@@ -13,8 +13,11 @@ blueprint:
       description: The event entity of ps5-ha, usually event.ps5_trophy.
       selector:
         entity:
-          domain: event
-          integration: mqtt
+          filter:
+            - domain: event
+              integration: mqtt
+            - domain: event
+              integration: ha_ps5
     grades:
       name: Trophies
       default: [bronze, silver, gold, platinum]

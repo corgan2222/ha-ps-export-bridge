@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">ha_ps5</h1>
 
-<p align="center"><b>The Home Assistant integration for a jailbroken PS5 running <a href="https://github.com/corgan2222/ps5-ha">ps5-ha</a>.</b><br>
+<p align="center"><b>The Home Assistant integration for a PS5 running <a href="https://github.com/corgan2222/ps5-ha">ps5-ha</a>.</b><br>
 No MQTT broker. Found by itself, paired with a six-digit code.<br>
 Live values, games, trophies, screenshots and videos, a media player, and waking from rest mode.</p>
 
@@ -19,7 +19,7 @@ Live values, games, trophies, screenshots and videos, a media player, and waking
 </p>
 
 <p align="center">
-  <img src="./docs/screenshots/dashboard.png" width="900" alt="A dashboard made of ha_ps5's entities" />
+  <img src="./docs/screenshots/dashboard-top.png" width="900" alt="A dashboard made of ha_ps5's entities" />
 </p>
 
 ## ✨ What it does
@@ -56,7 +56,7 @@ Both at once works too: the entities then exist twice, under both names.
 
 ## 📥 Installing
 
-You need a jailbroken PS5 with **ps5-ha 0.46 or newer** running on it.
+You need **ps5-ha 0.46 or newer** running on the PS5.
 
 1. **Install the integration.** In HACS add `https://github.com/corgan2222/ha_ps5` as a custom repository
    (category Integration) and download it, or copy `custom_components/ha_ps5` into your `config/custom_components`.
@@ -71,10 +71,156 @@ You need a jailbroken PS5 with **ps5-ha 0.46 or newer** running on it.
 
 ## 🃏 The cards
 
-The integration loads the [ha_ps5_cards](https://github.com/corgan2222/ha_ps5_cards) on every dashboard: a whole
-PS5 page in one card, or its parts as single cards. Pick them in the "Add card" dialog and choose the device "PS5".
+The integration loads the [ha_ps5_cards](https://github.com/corgan2222/ha_ps5_cards) on every dashboard. Pick them
+in the "Add card" dialog, search for "PS5" and choose the device. Every card has a visual editor.
 
-<p align="center"><img src="./docs/screenshots/cards.png" width="800" alt="The single cards" /></p>
+**Compact** and **compact plus**: the running game in one row, with the temperatures and the drives below it.
+
+<table>
+  <tr>
+    <td><img src="./docs/screenshots/compact-hogwarts-legacy.png" alt="Compact card" /></td>
+    <td><img src="./docs/screenshots/compact-plus-saros.png" alt="Compact plus card" /></td>
+  </tr>
+</table>
+
+**Now playing** and **live**: the game with play time, trophies and frame rate; the measurements with curves.
+
+<table>
+  <tr>
+    <td><img src="./docs/screenshots/now-playing-god-of-war-ragnarok.png" alt="Now playing card" /></td>
+    <td><img src="./docs/screenshots/card-live.png" alt="Live card" /></td>
+  </tr>
+</table>
+
+**Header**: the console and the PlayStation Network account.
+
+<p align="center"><img src="./docs/screenshots/card-header.png" width="800" alt="Header card" /></p>
+
+**Games table**: every game with trophy progress, play time and sessions, filtered by platform and progress.
+
+<p align="center"><img src="./docs/screenshots/card-play-time.png" width="900" alt="Games table" /></p>
+
+**The trophies of a game**, on a click on its row: each with the date it was earned and how many players have it.
+
+<p align="center"><img src="./docs/screenshots/card-trophy-list.png" width="900" alt="The trophies of a game" /></p>
+
+**Trophy history**: the latest trophies, also while the console is off.
+
+<p align="center"><img src="./docs/screenshots/card-trophy-history.png" width="480" alt="Trophy history card" /></p>
+
+<details>
+<summary><b>📜 The whole page in one card</b></summary>
+<p align="center"><img src="./docs/screenshots/dashboard.png" width="900" alt="The dashboard card" /></p>
+</details>
+
+All cards and their options are in the [ha_ps5_cards README](https://github.com/corgan2222/ha_ps5_cards#readme).
+
+## 🤖 Automations
+
+### Blueprints
+
+`blueprints/automation/ps5-ha/` holds four blueprints. They take ps5-ha's entities from this integration and from
+MQTT.
+
+| Blueprint | What it does | Needs |
+|---|---|---|
+| `ps5_trophy_lights.yaml` | Lights turn the trophy's colour for a moment, then go back to how they were. | `event.ha_ps5_trophy` |
+| `ps5_play_time_limit.yaml` | A notification on the TV once a game ran longer than the limit today; rest mode after a grace period if you want. | `sensor.ha_ps5_play_today`, `notify.ha_ps5_notify`, `button.ha_ps5_rest` |
+| `ps5_notify.yaml` | A notification on the TV, with a camera picture if you pick one, when an entity changes. | MQTT |
+| `ps5_start_payloads.yaml` | Starts chosen payloads once ps5-ha reports in. | MQTT |
+
+To use one:
+
+1. Copy the folder `blueprints/automation/ps5-ha` to `config/blueprints/automation/` on your Home Assistant.
+2. *Settings → Automations & scenes → Blueprints*: the four show up after **Reload** in the menu at the top right.
+3. Click a blueprint, fill in the form, save. That makes an automation you can turn off or change like any other.
+
+### Examples
+
+A notification on the TV when the washing machine is done:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.washing_machine
+    from: "on"
+    to: "off"
+conditions:
+  - condition: state
+    entity_id: binary_sensor.ha_ps5_game_running
+    state: "on"
+actions:
+  - action: notify.send_message
+    target:
+      entity_id: notify.ha_ps5_notify
+    data:
+      title: Laundry
+      message: The washing machine is done.
+```
+
+Dim the lights when a game starts:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.ha_ps5_game_running
+    to: "on"
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.living_room
+    data:
+      brightness_pct: 20
+```
+
+A message on your phone for a platinum trophy:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.ha_ps5_trophy
+conditions:
+  - condition: state
+    entity_id: event.ha_ps5_trophy
+    attribute: event_type
+    state: platinum
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      title: Platinum
+      message: "{{ states('sensor.ha_ps5_last_trophy') }} in {{ states('sensor.ha_ps5_game') }}"
+```
+
+Wake the console and start a game in the evening:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "20:00:00"
+actions:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.ha_ps5_console
+  - wait_template: "{{ state_attr('media_player.ha_ps5_console', 'power_state') == 'on' }}"
+    timeout: "00:02:00"
+  - action: ha_ps5.start_game
+    data:
+      title: "Grand Theft Auto VI"
+```
+
+Rest mode when the console has been idle for half an hour:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.ha_ps5_game_running
+    to: "off"
+    for: "00:30:00"
+actions:
+  - action: button.press
+    target:
+      entity_id: button.ha_ps5_rest
+```
 
 ## 📦 Entities
 
@@ -139,9 +285,6 @@ python tests/test_remoteplay.py      # the Remote Play registration, byte for by
 python tests/test_cards_copy.py      # the cards brought along match their repository
 python tools/sync_cards.py           # copies the cards from ../ha_ps5_cards
 ```
-
-`blueprints/` holds four automation blueprints: a notification on the TV, lights in a trophy's colour, a daily play
-time limit and starting payloads when the console comes up. Copy the folder to `config/blueprints/automation/`.
 
 ## 🧩 The family
 
