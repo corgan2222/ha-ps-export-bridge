@@ -21,6 +21,17 @@ answer = bytes.fromhex("348c3ab58e20bd908fee01d63eb7833afc916a3ec032a07053fd1775
                        "168b19e631e7246429a583b4cfe3cc202abbc55083")
 fields = rp.parse_answer(b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n" + answer, k0, nonce)
 assert fields == {"PS5-RegistKey": "3132333435363738", "PS5-Nickname": "test"}, fields
+# An encrypted body that holds CR LF itself must be read whole.
+for i in range(200000):
+    # The changing part first: in CFB an equal start gives an equal ciphertext.
+    plain = f"PS5-Nickname: n{i}\r\nPS5-RegistKey: 3132333435363738\r\n".encode()
+    secret = rp._cfb(k0, nonce, plain, encrypt=True)
+    if b"\r\n" in secret:
+        break
+else:
+    raise AssertionError("no ciphertext with CR LF found")
+fields = rp.parse_answer(b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n" + secret, k0, nonce)
+assert fields == {"PS5-RegistKey": "3132333435363738", "PS5-Nickname": f"n{i}"}, fields
 try:
     rp.parse_answer(b"HTTP/1.1 403 Forbidden\r\n\r\n", k0, nonce)
     raise AssertionError("a refusal must raise")

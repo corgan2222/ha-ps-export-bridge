@@ -98,6 +98,9 @@ class AccountSensor(SensorEntity):
     _attr_has_entity_name = True
     _attr_name = "PSN account"
     _attr_icon = "mdi:sony-playstation"
+    _attr_should_poll = False  # the coordinator's listener writes the state
+    # Up to some thousand trophy sets: kept on the state for the cards, not in the recorder (16 KB limit).
+    _unrecorded_attributes = frozenset({"sets"})
 
     def __init__(self, account, entry) -> None:
         self._account = account
@@ -174,6 +177,8 @@ class TrophyGamesSensor(SensorEntity):
     _attr_has_entity_name = True
     _attr_name = "Trophy games"
     _attr_icon = "mdi:trophy-variant"
+    _attr_should_poll = False  # the coordinator's listener writes the state
+    _unrecorded_attributes = frozenset({"games"})  # every game's attributes: far above the recorder's 16 KB
 
     def __init__(self, games, entry) -> None:
         self._games = games

@@ -16,12 +16,13 @@ from homeassistant.components.media_player import (MediaPlayerEntity, MediaPlaye
                                                    MediaType)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import Ps5ConfigEntry
 from .cloud import ddp_state, start_title, wake
 from .console import ConsoleError
-from .const import PREFIX
+from .const import DOMAIN, PREFIX
 from .coordinator import post
 from .entity import Ps5Entity
 
@@ -95,7 +96,10 @@ class ConsolePlayer(Ps5Entity, MediaPlayerEntity):
     def entity_picture(self) -> str | None:
         if not self._running:
             return None
-        art = self.hass.states.get(f"image.{PREFIX}_game_art")
+        # This console's game art: with a second console the fixed entity ID would be the first one's.
+        unique_id = f"{self._entry.unique_id or self._entry.entry_id}_{PREFIX}_game_art"
+        art_id = er.async_get(self.hass).async_get_entity_id("image", DOMAIN, unique_id)
+        art = self.hass.states.get(art_id) if art_id else None
         return art.attributes.get("entity_picture") if art else None
 
     @property

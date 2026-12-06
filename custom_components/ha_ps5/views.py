@@ -7,6 +7,7 @@ play from outside the home network too. Nothing is written to disk.
 from __future__ import annotations
 
 import asyncio
+import hmac
 from collections import OrderedDict
 
 import aiohttp
@@ -14,6 +15,7 @@ from aiohttp import web
 
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -66,14 +68,19 @@ class MediaProxyView(HomeAssistantView):
         try:
             out, _ = await asyncio.wait_for(process.communicate(), timeout=30)
         except TimeoutError:
-            process.kill()
             return b""
+        finally:
+            # Also when the browser goes away (CancelledError): ffmpeg holds the token on its command line.
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
         return out if process.returncode == 0 else b""
 
     async def get(self, request: web.Request, entry_id: str, kind: str, path: str) -> web.StreamResponse:
         """Fetch the file from the console and pass it on as it comes."""
         entry = self.hass.config_entries.async_get_entry(entry_id)
-        if entry is None or entry.domain != DOMAIN or kind not in ("file", "thumb") or ".." in path:
+        if (entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED
+                or kind not in ("file", "thumb") or ".." in path):
             raise web.HTTPNotFound
         console = entry.runtime_data.console
         if kind == "thumb" and path.startswith("video/"):
@@ -128,7 +135,9 @@ class RelayView(HomeAssistantView):
 
     async def post(self, request: web.Request, entry_id: str) -> web.StreamResponse:
         entry = self.hass.config_entries.async_get_entry(entry_id)
-        if entry is None or entry.domain != DOMAIN or request.headers.get("X-PS5-HA-Token") != entry.data.get("token"):
+        given = request.headers.get("X-PS5-HA-Token", "").encode()
+        if (entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED
+                or not hmac.compare_digest(given, (entry.data.get("token") or "").encode())):
             return web.Response(status=403, text="not this console")
         target = request.headers.get("X-Relay-URL", "")
         host = target.split("/", 3)[2] if target.startswith("https://") and target.count("/") >= 2 else ""

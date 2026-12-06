@@ -11,6 +11,7 @@ MQTT would. The captures are passed through from the console while they are look
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import timedelta
@@ -52,7 +53,6 @@ class Ps5Data:
     """What one console's entry keeps."""
 
     console: Console
-    direct: bool
     coordinator: Ps5Coordinator | None  # the direct way's live values
     extras: ExtrasCoordinator | None  # the direct way's trophies, history, games to choose
     games: GamesCoordinator | None  # the direct way's games with their attributes
@@ -85,9 +85,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
         extras = ExtrasCoordinator(hass, host)
         games = GamesCoordinator(hass, host)
         events = EventsCoordinator(hass, host)
-        # A console that is off still sets up: its entities start unavailable.
-        for c in (coordinator, extras, games, events):
-            await c.async_refresh()
+        # A console that is off still sets up: its entities start unavailable. Asked side by side, so a console
+        # that is off costs one timeout, not the sum of all.
+        await asyncio.gather(*(c.async_refresh() for c in (coordinator, extras, games, events)))
     # The account: over MQTT ps5-ha sends it itself; this integration makes it with the direct way, or when it has
     # an NPSSO of its own because neither ps5-ha nor the PlayStation Network integration has the account.
     npsso = entry.options.get(CONF_NPSSO) or None
@@ -95,13 +95,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
     if direct or npsso:
         account = AccountCoordinator(hass, host, npsso)
         await account.async_refresh()
-    elif borrowed := borrowed_npsso(hass) or npsso:
+    elif borrowed := borrowed_npsso(hass):
         # Over MQTT ps5-ha sends the account itself, once it has one: hand it the PlayStation Network integration's.
         # ponytail: looked at once at setup; a PSN integration that loads later is picked up at the next reload.
         entry.async_create_background_task(hass, hand_to_console(hass, host, borrowed), f"{DOMAIN} hand over the account")
     captures = CapturesCoordinator(hass, console)
     await captures.async_refresh()
-    entry.runtime_data = Ps5Data(console, direct, coordinator, extras, games, account, captures, events, Cloud(hass, entry))
+    entry.runtime_data = Ps5Data(console, coordinator, extras, games, account, captures, events, Cloud(hass, entry))
     # One view of each serves every console; it finds the console by the config entry in its path.
     if not hass.data.get(f"{DOMAIN}_view"):
         hass.http.register_view(MediaProxyView(hass))
@@ -128,21 +128,25 @@ async def _reload(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
-    """Unload one console."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """Unload one console; ps5-ha forgets the relay, which no longer answers for it."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    await _offer_relay(hass, entry, withdraw=True)
+    return True
 
 
-async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
+async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry, withdraw: bool = False) -> None:
     """PUT /api/psn/relay on ps5-ha with this Home Assistant's own address; ps5-ha uses it only when it cannot
-    reach Sony itself."""
+    reach Sony itself. withdraw sends an empty address, which ps5-ha takes as no relay."""
     try:
         base = get_url(hass, allow_external=False, allow_cloud=False, prefer_external=False)
     except NoURLAvailableError:
         return
+    url = "" if withdraw else f"{base}/api/ha_ps5/relay/{entry.entry_id}"
     host = entry.data[CONF_HOST]
     try:
         async with async_get_clientsession(hass).put(
-            f"http://{host}:{WEB_PORT}/api/psn/relay", json={"url": f"{base}/api/ha_ps5/relay/{entry.entry_id}"},
+            f"http://{host}:{WEB_PORT}/api/psn/relay", json={"url": url},
             headers=headers(host), timeout=aiohttp.ClientTimeout(total=8),
         ) as answer:
             if answer.status != 200:

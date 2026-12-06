@@ -64,10 +64,13 @@ async def get_json(hass: HomeAssistant, host: str, path: str, timeout: float = 1
 async def post(hass: HomeAssistant, host: str, path: str, body: str) -> None:
     """A command to ps5-ha (/api/command/<action>), as MQTT would carry it."""
     session = async_get_clientsession(hass)
-    async with session.post(f"http://{host}:{WEB_PORT}{path}", data=body.encode(), headers=headers(host),
-                            timeout=aiohttp.ClientTimeout(total=15)) as answer:
-        if answer.status != 200:
-            raise ConsoleError(f"{path}: the console answered {answer.status}: {await answer.text()}")
+    try:
+        async with session.post(f"http://{host}:{WEB_PORT}{path}", data=body.encode(), headers=headers(host),
+                                timeout=aiohttp.ClientTimeout(total=15)) as answer:
+            if answer.status != 200:
+                raise ConsoleError(f"{path}: the console answered {answer.status}: {await answer.text()}")
+    except (aiohttp.ClientError, TimeoutError) as err:
+        raise ConsoleError(f"{path}: the console does not answer: {err}") from err
 
 
 class Ps5Coordinator(DataUpdateCoordinator[dict[str, Any]]):

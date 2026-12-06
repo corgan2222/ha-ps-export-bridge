@@ -11,14 +11,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.image import ImageEntity
+import aiohttp
+
+from homeassistant.components.image import Image, ImageEntity
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import Ps5ConfigEntry
 from .const import PREFIX, WEB_PORT
+from .coordinator import headers
 from .entity import device_info
 
 HISTORY_SLOTS = 10
@@ -81,7 +85,32 @@ def _history_url(base: str, slot: int):
     return url
 
 
-class UrlImage(CoordinatorEntity, ImageEntity):
+class ConsoleImage(ImageEntity):
+    """A picture that may come from ps5-ha's web API: those requests carry the token, which ps5-ha takes as the
+    login when its web page has a password. Pictures from elsewhere (Sony's servers) load as usual."""
+
+    _host: str
+
+    async def async_image(self) -> bytes | None:
+        url = self.image_url
+        if self._cached_image or not url or not url.startswith(f"http://{self._host}:{WEB_PORT}/"):
+            return await super().async_image()
+        try:
+            async with async_get_clientsession(self.hass).get(
+                url, headers=headers(self._host), timeout=aiohttp.ClientTimeout(total=10)
+            ) as answer:
+                if answer.status != 200:
+                    return None
+                content = await answer.read()
+                content_type = answer.headers.get("Content-Type", "image/jpeg").split(";")[0]
+        except (aiohttp.ClientError, TimeoutError):
+            return None
+        self._cached_image = Image(content_type, content)
+        self._attr_content_type = content_type
+        return content
+
+
+class UrlImage(CoordinatorEntity, ConsoleImage):
     """A picture ps5-ha serves, its address from a coordinator's data; attributes from it too."""
 
     _attr_has_entity_name = True
@@ -90,6 +119,7 @@ class UrlImage(CoordinatorEntity, ImageEntity):
         CoordinatorEntity.__init__(self, coordinator)
         ImageEntity.__init__(self, hass)
         self._url_of, self._attributes_of = url, attributes
+        self._host = entry.data["host"]
         self._attr_name = name
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_{key}"
         self.entity_id = f"image.{PREFIX}_{key}"
@@ -117,15 +147,18 @@ class UrlImage(CoordinatorEntity, ImageEntity):
         return self._attributes_of(self.coordinator.data or {}) if self._attributes_of else None
 
 
-class GameImage(CoordinatorEntity, ImageEntity):
+class GameImage(CoordinatorEntity, ConsoleImage):
     """One game."""
 
     _attr_has_entity_name = True
+    # A game's trophy list alone can exceed the recorder's 16 KB; the cards read it from the state.
+    _unrecorded_attributes = frozenset({"trophy_list"})
 
     def __init__(self, hass: HomeAssistant, coordinator, entry, key: str) -> None:
         CoordinatorEntity.__init__(self, coordinator)
         ImageEntity.__init__(self, hass)
         self._key = key
+        self._host = entry.data["host"]
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_game_{key}"
         self.entity_id = f"image.{PREFIX}_game_{key}"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)

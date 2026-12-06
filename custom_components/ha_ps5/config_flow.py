@@ -14,7 +14,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from .const import CONF_CONSOLE_ID, CONF_CREDENTIAL, CONF_DIRECT, CONF_NPSSO, CONF_TOKEN, DOMAIN, WEB_PORT
+from .const import CONF_CONSOLE_ID, CONF_CREDENTIAL, CONF_DIRECT, CONF_NPSSO, CONF_TOKEN, DEFAULT_PORT, DOMAIN, WEB_PORT
 from .psn import PsnClient, PsnError, npsso_valid
 from .account import borrowed_npsso
 from .remoteplay import RegisterError, register
@@ -103,10 +103,12 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         data = await pair(self.hass, host or "", code)
         console_id = data.get("console_id") or host
         await self.async_set_unique_id(console_id)
-        self._abort_if_unique_id_configured(updates={CONF_HOST: host})
+        port = int(data.get("port") or DEFAULT_PORT)
+        # Pairing again (ps5-ha installed anew has a new token) updates the entry instead of keeping the old token.
+        self._abort_if_unique_id_configured(updates={CONF_HOST: host, CONF_PORT: port, CONF_TOKEN: data["token"]})
         return self.async_create_entry(
             title=f"PS5 {host}",
-            data={CONF_HOST: host, CONF_PORT: int(data.get("port") or 9162), CONF_TOKEN: data["token"],
+            data={CONF_HOST: host, CONF_PORT: port, CONF_TOKEN: data["token"],
                   CONF_CONSOLE_ID: console_id, CONF_DIRECT: True},
         )
 
@@ -145,6 +147,10 @@ class Ps5OptionsFlow(OptionsFlow):
                     errors[CONF_PIN] = "pin_failed"
                     placeholders["error"] = str(err)
             if not errors:
+                # The field shows the PlayStation Network integration's NPSSO; kept unchanged, it is not stored as a
+                # copy of its own, which would go stale when that integration signs in anew.
+                if npsso and npsso == borrowed_npsso(self.hass) and npsso != options.get(CONF_NPSSO):
+                    npsso = ""
                 return self.async_create_entry(data={CONF_DIRECT: user_input.get(CONF_DIRECT, True), CONF_NPSSO: npsso,
                                                      CONF_CREDENTIAL: credential})
         direct = options.get(CONF_DIRECT, self.config_entry.data.get(CONF_DIRECT, True))
