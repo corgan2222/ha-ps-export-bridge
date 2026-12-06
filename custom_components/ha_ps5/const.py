@@ -10,6 +10,7 @@ WEB_PORT = 9161
 CONF_DIRECT = "direct"
 CONF_NPSSO = "npsso"
 CONF_CONSOLE_ID = "console_id"
+CONF_PREFIX = "prefix"  # the start of this console's entity IDs (names.py)
 CONF_CREDENTIAL = "credential"  # Remote Play user-credential for waking over DDP
 TOKEN_HEADER = "X-PS5-HA-Token"
 

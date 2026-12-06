@@ -23,7 +23,7 @@ from homeassistant.util import dt as dt_util
 from . import Ps5ConfigEntry
 from .const import PREFIX, WEB_PORT
 from .coordinator import headers
-from .entity import device_info
+from .entity import device_info, prefix_of
 
 HISTORY_SLOTS = 10
 
@@ -122,7 +122,7 @@ class UrlImage(CoordinatorEntity, ConsoleImage):
         self._host = entry.data["host"]
         self._attr_name = name
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_{key}"
-        self.entity_id = f"image.{PREFIX}_{key}"
+        self.entity_id = f"image.{prefix_of(entry)}_{key}"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)
         self._url: str | None = None
         self._attr_image_last_updated = dt_util.utcnow()
@@ -160,7 +160,7 @@ class GameImage(CoordinatorEntity, ConsoleImage):
         self._key = key
         self._host = entry.data["host"]
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_game_{key}"
-        self.entity_id = f"image.{PREFIX}_game_{key}"
+        self.entity_id = f"image.{prefix_of(entry)}_game_{key}"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)
         self._url: str | None = None
         self._attr_image_last_updated = dt_util.utcnow()
@@ -217,7 +217,7 @@ class ScreenshotImage(CoordinatorEntity, ImageEntity):
         ImageEntity.__init__(self, hass)
         self._console = entry.runtime_data.console
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_screenshot"
-        self.entity_id = f"image.{PREFIX}_screenshot"
+        self.entity_id = f"image.{prefix_of(entry)}_screenshot"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)
         self._path: str | None = None
         self._bytes: bytes | None = None

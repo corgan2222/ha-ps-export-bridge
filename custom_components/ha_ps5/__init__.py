@@ -34,10 +34,11 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .account import AccountCoordinator, borrowed_npsso, hand_to_console
 from .console import Console
-from .const import CONF_CONSOLE_ID, CONF_DIRECT, CONF_NPSSO, CONF_TOKEN, DOMAIN, WEB_PORT
+from .const import CONF_CONSOLE_ID, CONF_DIRECT, CONF_NPSSO, CONF_PREFIX, CONF_TOKEN, DOMAIN, WEB_PORT
 from .coordinator import (TOKENS, CapturesCoordinator, EventsCoordinator, ExtrasCoordinator, GamesCoordinator,
                           Ps5Coordinator, get_json, headers)
 from .cloud import Cloud, start_title
+from .names import choose_prefixes
 from .views import MediaProxyView, RelayView
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,6 +68,8 @@ type Ps5ConfigEntry = ConfigEntry[Ps5Data]
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
     """Set up one console."""
+    _keep_prefix(hass, entry)
+    prefix = entry.data[CONF_PREFIX]
     host = entry.data[CONF_HOST]
     console = Console(hass, host, entry.data[CONF_PORT], entry.data[CONF_TOKEN])
     TOKENS[host] = entry.data[CONF_TOKEN]
@@ -82,9 +85,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
     coordinator = extras = games = events = None
     if direct:
         coordinator = Ps5Coordinator(hass, host)
-        extras = ExtrasCoordinator(hass, host)
-        games = GamesCoordinator(hass, host)
-        events = EventsCoordinator(hass, host)
+        extras = ExtrasCoordinator(hass, host, prefix)
+        games = GamesCoordinator(hass, host, prefix)
+        events = EventsCoordinator(hass, host, prefix)
         # A console that is off still sets up: its entities start unavailable. Asked side by side, so a console
         # that is off costs one timeout, not the sum of all.
         await asyncio.gather(*(c.async_refresh() for c in (coordinator, extras, games, events)))
@@ -121,6 +124,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
+
+
+def _keep_prefix(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
+    """Gives the entry the start of its entity IDs once: ha_ps5 for the first console, ha_ps5_<end of its ID> for
+    each further one. Chosen without waiting on anything, so two consoles setting up at once cannot both take it."""
+    if entry.data.get(CONF_PREFIX):
+        return
+    entries = sorted(hass.config_entries.async_entries(DOMAIN), key=lambda e: (getattr(e, "created_at", None) is None,
+                                                                              getattr(e, "created_at", None) or 0, e.entry_id))
+    chosen = choose_prefixes([(e.entry_id, e.data.get(CONF_PREFIX), e.data.get(CONF_CONSOLE_ID) or "") for e in entries])
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_PREFIX: chosen[entry.entry_id]})
 
 
 async def _reload(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:

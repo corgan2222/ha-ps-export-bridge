@@ -14,4 +14,6 @@
 - Setup with the console off takes one timeout instead of the sum of all.
 - Large attributes (account trophy sets, the games, a game's trophy list) stay out of the recorder.
 - Remote Play pairing reads the whole answer.
+- Several consoles: each further console gets entity IDs of its own (`sensor.ha_ps5_<end of its ID>_…`), and the
+  names in ps5-ha's answers point at that console's entities. The first console keeps `ha_ps5`.
 - Blueprints take the entities of both ways; starting payloads stays MQTT only.

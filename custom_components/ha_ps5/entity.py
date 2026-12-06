@@ -11,7 +11,7 @@ from typing import Any
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_CONSOLE_ID, DOMAIN, PREFIX, WEB_PORT
+from .const import CONF_CONSOLE_ID, CONF_PREFIX, DOMAIN, PREFIX, WEB_PORT
 
 
 def device_info(entry, host: str, coordinator=None) -> DeviceInfo:
@@ -28,6 +28,11 @@ def device_info(entry, host: str, coordinator=None) -> DeviceInfo:
     )
 
 
+def prefix_of(entry) -> str:
+    """The start of this console's entity IDs (__init__._keep_prefix chooses it)."""
+    return entry.data.get(CONF_PREFIX) or PREFIX
+
+
 class Ps5Entity(CoordinatorEntity):
     """An entity of one console, on one of the coordinators."""
 
@@ -39,7 +44,7 @@ class Ps5Entity(CoordinatorEntity):
         self._attr_name = name
         # sensor.ha_ps5_temperature and so on: the names MQTT gives, with the integration's own prefix, so both
         # can run side by side and the cards find them through the device.
-        self.entity_id = f"{domain}.{PREFIX}_{key}"
+        self.entity_id = f"{domain}.{prefix_of(entry)}_{key}"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)
 
     @property
