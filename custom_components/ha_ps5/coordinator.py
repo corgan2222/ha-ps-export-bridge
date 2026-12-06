@@ -15,11 +15,13 @@ from typing import Any
 
 import aiohttp
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .console import Console, ConsoleError
+from .console import Console, ConsoleAuthError, ConsoleError
 from .const import DOMAIN, TOKEN_HEADER, WEB_PORT
 from .names import own_names
 
@@ -41,6 +43,9 @@ async def get_json(hass: HomeAssistant, host: str, path: str, timeout: float = 1
     try:
         async with session.get(f"http://{host}:{WEB_PORT}{path}", headers=headers(host),
                                timeout=aiohttp.ClientTimeout(total=timeout)) as answer:
+            if answer.status == 401:
+                # ps5-ha has a web page password and refused the token: pairing again gives a new one.
+                raise ConfigEntryAuthFailed(f"{path}: the console refused the token")
             if answer.status != 200:
                 raise UpdateFailed(f"{path}: the console answered {answer.status}")
             return await answer.json(content_type=None)
@@ -64,8 +69,8 @@ async def post(hass: HomeAssistant, host: str, path: str, body: str) -> None:
 class Ps5Coordinator(DataUpdateCoordinator[dict[str, Any]]):
     """/api/state of one console: {"version", "console": {...}, "readings": {...}, "trophies": {...}}."""
 
-    def __init__(self, hass: HomeAssistant, host: str) -> None:
-        super().__init__(hass, _LOGGER, name=f"{DOMAIN} {host}", update_interval=timedelta(seconds=10))
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} {host}", update_interval=timedelta(seconds=10))
         self.host = host
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -76,8 +81,8 @@ class ExtrasCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """{"last_trophy", "game_trophies", "history": [10], "titles": [{"id", "name"}], "selected"}: the titles
     are the game select's, the same list MQTT offers."""
 
-    def __init__(self, hass: HomeAssistant, host: str, prefix: str) -> None:
-        super().__init__(hass, _LOGGER, name=f"{DOMAIN} extras {host}", update_interval=timedelta(seconds=30))
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, host: str, prefix: str) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} extras {host}", update_interval=timedelta(seconds=30))
         self.host = host
         self.prefix = prefix
 
@@ -88,13 +93,16 @@ class ExtrasCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 class CapturesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """How many screenshots and videos the console keeps, and the newest of each."""
 
-    def __init__(self, hass: HomeAssistant, console: Console) -> None:
-        super().__init__(hass, _LOGGER, name=f"{DOMAIN} captures {console.host}", update_interval=timedelta(minutes=10))
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, console: Console) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} captures {console.host}",
+                         update_interval=timedelta(minutes=10))
         self.console = console
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             items = await self.console.items(fresh=True)
+        except ConsoleAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
         except ConsoleError as err:
             raise UpdateFailed(str(err)) from err
         out: dict[str, Any] = {"screenshots": 0, "videos": 0}
@@ -110,8 +118,8 @@ class CapturesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 class GamesCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
     """The games by their key, every minute."""
 
-    def __init__(self, hass: HomeAssistant, host: str, prefix: str) -> None:
-        super().__init__(hass, _LOGGER, name=f"{DOMAIN} games {host}", update_interval=timedelta(minutes=1))
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, host: str, prefix: str) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} games {host}", update_interval=timedelta(minutes=1))
         self.host = host
         self.prefix = prefix
 
@@ -124,8 +132,8 @@ class EventsCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
     """The events ps5-ha kept since the last look (/api/ha/events/<n>): [{"seq", "object", "payload"}]. The first
     look only learns where the list stands, so a restart does not fire old events again."""
 
-    def __init__(self, hass: HomeAssistant, host: str, prefix: str) -> None:
-        super().__init__(hass, _LOGGER, name=f"{DOMAIN} events {host}", update_interval=timedelta(seconds=5))
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, host: str, prefix: str) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} events {host}", update_interval=timedelta(seconds=5))
         self.host = host
         self.prefix = prefix
         self._seq: int | None = None

@@ -243,9 +243,13 @@ class ScreenshotImage(CoordinatorEntity, ImageEntity):
 
     async def async_image(self) -> bytes | None:
         if self._bytes is None and self._path:
-            from homeassistant.helpers.aiohttp_client import async_get_clientsession
-            session = async_get_clientsession(self.hass)
-            async with session.get(f"{self._console.base}/media/file/{self._path}", headers=self._console.headers) as answer:
-                if answer.status == 200:
-                    self._bytes = await answer.read()
+            try:
+                async with async_get_clientsession(self.hass).get(
+                    f"{self._console.base}/media/file/{self._path}", headers=self._console.headers,
+                    timeout=aiohttp.ClientTimeout(total=20),
+                ) as answer:
+                    if answer.status == 200:
+                        self._bytes = await answer.read()
+            except (aiohttp.ClientError, TimeoutError):
+                return None
         return self._bytes

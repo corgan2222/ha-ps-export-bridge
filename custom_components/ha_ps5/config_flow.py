@@ -3,12 +3,13 @@ its address; either way the six-digit code from ps5-ha's web page pairs it, and 
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import aiohttp
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -87,6 +88,27 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="code", data_schema=vol.Schema({vol.Required(CONF_CODE): str}),
                                     errors=errors, description_placeholders={"host": self._host or "", "model": self._model})
 
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """ps5-ha refused the token (installed anew, or a new web page password): pair again with a code."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The code from ps5-ha's web page, for the console the entry already has."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                data = await pair(self.hass, entry.data[CONF_HOST], user_input[CONF_CODE])
+            except PairError as err:
+                errors["base" if err.reason == "cannot_connect" else CONF_CODE] = err.reason
+            else:
+                if data.get("console_id") and entry.unique_id and data["console_id"] != entry.unique_id:
+                    return self.async_abort(reason="wrong_console")
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_TOKEN: data["token"], CONF_PORT: int(data.get("port") or DEFAULT_PORT)})
+        return self.async_show_form(step_id="reauth_confirm", data_schema=vol.Schema({vol.Required(CONF_CODE): str}),
+                                    errors=errors, description_placeholders={"host": entry.data[CONF_HOST]})
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """By hand: the address and the code."""
         errors: dict[str, str] = {}
@@ -113,7 +135,7 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-class Ps5OptionsFlow(OptionsFlow):
+class Ps5OptionsFlow(OptionsFlowWithReload):
     """The direct way on or off, the NPSSO (taken from Home Assistant's PlayStation Network integration when it runs),
     and waking: either the PIN from the PS5's Link Device screen, which pairs and keeps the credential, or the
     credential itself."""

@@ -79,8 +79,9 @@ class AccountCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """{"source", "level", "progress", "platinum", ..., "online_id", "avatar", "plus", "trophy_sets", "played_games",
     and with the own sign-in "sets": [...]}."""
 
-    def __init__(self, hass: HomeAssistant, host: str, npsso: str | None) -> None:
-        super().__init__(hass, _LOGGER, name=f"{DOMAIN} account {host}", update_interval=timedelta(minutes=30))
+    def __init__(self, hass: HomeAssistant, entry, host: str, npsso: str | None) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} account {host}",
+                         update_interval=timedelta(minutes=30))
         self.host = host
         self.client = PsnClient(hass, npsso) if npsso else None
         self._npsso = npsso

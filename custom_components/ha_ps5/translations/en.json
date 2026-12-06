@@ -8,6 +8,10 @@
         "data": {
           "host": "Console address",
           "code": "Code"
+        },
+        "data_description": {
+          "host": "The PS5's IP address or host name in your network.",
+          "code": "Six digits from ps5-ha's web page: \"Connect to Home Assistant\", ha_ps5, \"Show a code\". It works once, for five minutes."
         }
       },
       "code": {
@@ -15,6 +19,19 @@
         "description": "Found {model} at {host}. Open ps5-ha's web page on the console's address, port 9161, choose \"ha_ps5\" and type the six-digit code it shows.",
         "data": {
           "code": "Code"
+        },
+        "data_description": {
+          "code": "Six digits from ps5-ha's web page: \"Connect to Home Assistant\", ha_ps5, \"Show a code\". It works once, for five minutes."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Pair again",
+        "description": "The console at {host} refused the token: ps5-ha was installed anew or got a web page password. Show a new code on ps5-ha's web page under \"Connect to Home Assistant\" → ha_ps5 and type it here.",
+        "data": {
+          "code": "Code"
+        },
+        "data_description": {
+          "code": "Six digits; they work once, for five minutes."
         }
       }
     },
@@ -25,7 +42,9 @@
     },
     "abort": {
       "already_configured": "This console is already set up.",
-      "not_ps5_ha": "This is not ps5-ha."
+      "not_ps5_ha": "This is not ps5-ha.",
+      "reauth_successful": "Paired again.",
+      "wrong_console": "That code came from another console."
     }
   },
   "options": {
