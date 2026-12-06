@@ -8,7 +8,7 @@ import hashlib
 import importlib.util
 from pathlib import Path
 
-path = Path(__file__).resolve().parent.parent / "homeassistant" / "custom_components" / "ha_ps5" / "remoteplay.py"
+path = Path(__file__).resolve().parent.parent / "custom_components" / "ha_ps5" / "remoteplay.py"
 spec = importlib.util.spec_from_file_location("remoteplay", path)
 rp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rp)

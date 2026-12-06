@@ -6,7 +6,7 @@
 import importlib.util
 from pathlib import Path
 
-path = Path(__file__).resolve().parent.parent / "homeassistant" / "custom_components" / "ha_ps5" / "titles.py"
+path = Path(__file__).resolve().parent.parent / "custom_components" / "ha_ps5" / "titles.py"
 spec = importlib.util.spec_from_file_location("titles", path)
 titles = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(titles)
