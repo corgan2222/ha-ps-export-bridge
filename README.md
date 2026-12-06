@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./docs/logo.png" width="120" alt="PS Export Bridge" />
+  <img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/logo.png" width="120" alt="PS Export Bridge" />
 </p>
 <h1 align="center">PS Export Bridge</h1>
 
@@ -19,7 +19,7 @@ Live values, games, trophies, screenshots and videos, a media player, and waking
 </p>
 
 <p align="center">
-  <img src="./docs/screenshots/dashboard-top.png" width="900" alt="A dashboard made of the integration's entities" />
+  <img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/dashboard-top.png" width="900" alt="A dashboard made of the integration's entities" />
 </p>
 
 ## ✨ What it does
@@ -42,8 +42,8 @@ and below them every sensor. The activity shows what the console did.
 
 <table>
   <tr>
-    <td><img src="./docs/screenshots/device.jpg" alt="The PS5 device in Home Assistant" /></td>
-    <td><img src="./docs/screenshots/device-sensors.jpg" alt="The device's sensors and activity" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/device.jpg" alt="The PS5 device in Home Assistant" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/device-sensors.jpg" alt="The device's sensors and activity" /></td>
   </tr>
 </table>
 
@@ -54,8 +54,8 @@ icon and the number of files. A click plays a video or opens a screenshot; nothi
 
 <table>
   <tr>
-    <td><img src="./docs/screenshots/media-screenshots.jpg" alt="Screenshots by game in the media browser" /></td>
-    <td><img src="./docs/screenshots/media-videos.jpg" alt="Videos by game in the media browser" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/media-screenshots.jpg" alt="Screenshots by game in the media browser" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/media-videos.jpg" alt="Videos by game in the media browser" /></td>
   </tr>
 </table>
 
@@ -91,7 +91,7 @@ You need the **PS Export Bridge payload 0.48.0 or newer** running on the PS5.
    "Connect to Home Assistant" and press **Show a code**. Type the six digits into Home Assistant. The code works once, for five
    minutes.
 
-<p align="center"><img src="./docs/screenshots/connect-integration.png" width="800" alt="The pairing code on the payload's web page" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/connect-integration.png" width="800" alt="The pairing code on the payload's web page" /></p>
 
 ## 🃏 The cards
 
@@ -102,8 +102,8 @@ Pick them in the "Add card" dialog, search for "PS Export Bridge" and choose the
 
 <table>
   <tr>
-    <td><img src="./docs/screenshots/compact-hogwarts-legacy.png" alt="Compact card" /></td>
-    <td><img src="./docs/screenshots/compact-plus-saros.png" alt="Compact plus card" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/compact-hogwarts-legacy.png" alt="Compact card" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/compact-plus-saros.png" alt="Compact plus card" /></td>
   </tr>
 </table>
 
@@ -111,35 +111,35 @@ Pick them in the "Add card" dialog, search for "PS Export Bridge" and choose the
 
 <table>
   <tr>
-    <td><img src="./docs/screenshots/now-playing-god-of-war-ragnarok.png" alt="Now playing card" /></td>
-    <td><img src="./docs/screenshots/card-live.png" alt="Live card" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/now-playing-god-of-war-ragnarok.png" alt="Now playing card" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/card-live.png" alt="Live card" /></td>
   </tr>
 </table>
 
 **Header**: the console and the PlayStation Network account.
 
-<p align="center"><img src="./docs/screenshots/card-header.png" width="800" alt="Header card" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/card-header.png" width="800" alt="Header card" /></p>
 
 **Games table**: every game with trophy progress, play time and sessions, filtered by platform and progress.
 
-<p align="center"><img src="./docs/screenshots/card-play-time.png" width="900" alt="Games table" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/card-play-time.png" width="900" alt="Games table" /></p>
 
 **The trophies of a game**, on a click on its row: each with the date it was earned and how many players have it.
 
-<p align="center"><img src="./docs/screenshots/card-trophy-list.png" width="900" alt="The trophies of a game" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/card-trophy-list.png" width="900" alt="The trophies of a game" /></p>
 
 **Trophy history**: the latest trophies, also while the console is off.
 
-<p align="center"><img src="./docs/screenshots/card-trophy-history.png" width="480" alt="Trophy history card" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/card-trophy-history.png" width="480" alt="Trophy history card" /></p>
 
 <details>
 <summary><b>📜 The whole page in one card</b></summary>
-<p align="center"><img src="./docs/screenshots/dashboard.png" width="900" alt="The dashboard card" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/dashboard.png" width="900" alt="The dashboard card" /></p>
 </details>
 
 Each card has a visual editor with a live preview:
 
-<p align="center"><img src="./docs/screenshots/editor-compact-plus.jpg" width="672" alt="The editor of the compact plus card" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/editor-compact-plus.jpg" width="672" alt="The editor of the compact plus card" /></p>
 
 All cards and their options are in the [cards' README](https://github.com/corgan2222/lovelace-ps-export-bridge-card#readme).
 
@@ -343,4 +343,4 @@ The config flow tests run with pytest: `pip install -r requirements_test.txt`, t
 
 ## 📄 Licence
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](https://github.com/corgan2222/ha-ps-export-bridge/blob/main/LICENSE).
