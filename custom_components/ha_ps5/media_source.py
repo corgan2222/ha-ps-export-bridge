@@ -57,6 +57,9 @@ class Ps5MediaSource(MediaSource):
         # set; its attribute title_id says which title it is either way.
         wanted = f"_game_{title_id.lower()}"
         for state in self.hass.states.async_all("image"):
+            # Only a game's entity: the latest screenshot carries its game's title_id too, without a name.
+            if "_game_" not in state.entity_id:
+                continue
             if state.entity_id.endswith(wanted) or (title_id and state.attributes.get("title_id") == title_id):
                 return state.attributes.get("name") or title_id, state.attributes.get("entity_picture")
         # Not sent to Home Assistant: ps5-ha's list of the account's games still knows its name.
