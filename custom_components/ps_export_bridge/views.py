@@ -120,13 +120,13 @@ class MediaProxyView(HomeAssistantView):
                 timeout=aiohttp.ClientTimeout(total=None, sock_connect=5, sock_read=30),
             )
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise web.HTTPBadGateway(text=f"the console does not answer: {err}") from err
+            raise web.HTTPBadGateway(text=f"the PS5 does not answer: {err}") from err
         try:
             if upstream.status not in (200, 206):
                 raise (
                     web.HTTPNotFound
                     if upstream.status == 404
-                    else web.HTTPBadGateway(text=f"the console answered {upstream.status}")
+                    else web.HTTPBadGateway(text=f"the PS5 answered {upstream.status}")
                 )
             response = web.StreamResponse(status=upstream.status)
             for name in PASSED_HEADERS:
@@ -175,7 +175,7 @@ class RelayView(HomeAssistantView):
             or entry.state is not ConfigEntryState.LOADED
             or not hmac.compare_digest(given, (entry.data.get("token") or "").encode())
         ):
-            return web.Response(status=403, text="not this console")
+            return web.Response(status=403, text="not this PS5")
         target = request.headers.get("X-Relay-URL", "")
         host = target.split("/", 3)[2] if target.startswith("https://") and target.count("/") >= 2 else ""
         if host not in SONY_HOSTS:

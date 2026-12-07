@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- Texts say PS5 instead of console.
+
 ## 0.7.0
 
 - New name: **PS Export Bridge**, domain `ps_export_bridge` (was `ha_ps5`). The repository is now

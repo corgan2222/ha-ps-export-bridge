@@ -84,7 +84,7 @@ def parse_answer(answer: bytes, k0: bytes, nonce: bytes) -> dict[str, str]:
     head, _, body = answer.partition(b"\r\n\r\n")
     first = head.split(b"\r\n", 1)[0]
     if b"200 OK" not in first:
-        raise RegisterError(f"the console refused: {first[:60].decode(errors='replace') or 'no answer'}")
+        raise RegisterError(f"the PS5 refused: {first[:60].decode(errors='replace') or 'no answer'}")
     # The whole body after the headers: the encrypted bytes may hold CR LF themselves.
     text = _cfb(k0, nonce, body, encrypt=False).decode(errors="replace")
     return dict(line.split(": ", 1) for line in text.split("\r\n") if ": " in line)
@@ -107,11 +107,11 @@ async def register(host: str, account_id: int | str, pin: str, timeout: float = 
         transport.sendto(b"SRC3", (host, RP_PORT))
         reply = await asyncio.wait_for(started, timeout)
     except (TimeoutError, OSError) as err:
-        raise RegisterError("the console does not answer: is Link Device open on it, and Remote Play on?") from err
+        raise RegisterError("the PS5 does not answer: is Link Device open on it, and Remote Play on?") from err
     finally:
         transport.close()
     if reply[:4] != b"RES3":
-        raise RegisterError("the console is not waiting for a device to link")
+        raise RegisterError("the PS5 is not waiting for a device to link")
     nonce = os.urandom(16)
     payload, k0 = request(account_id, int(pin), nonce)
     try:

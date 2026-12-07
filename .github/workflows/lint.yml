@@ -29,6 +29,8 @@ jobs:
           python-version: "3.14"
       - run: pip install -r requirements_lint.txt
       - run: yamllint --strict blueprints .github
+      - name: Texts say PS5, not console
+        run: python .github/scripts/check_wording.py .
 
   actionlint:
     runs-on: ubuntu-latest

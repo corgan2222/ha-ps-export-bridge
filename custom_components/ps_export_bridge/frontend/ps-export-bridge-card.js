@@ -9,18 +9,18 @@
  * One file, no build step, no other card needed. Every card has a visual editor; `device` picks the console
  * (else `prefix`, default "ps5", the start of the entity IDs). A missing entity hides its part of the card.
  */
-const PS5_VERSION = "0.10.0";
+const PS5_VERSION = "0.10.1";
 const GRADE = { platinum: "#a5d8ff", gold: "#f5c542", silver: "#d6dbe6", bronze: "#d08b5b" };
 const GRADES = ["platinum", "gold", "silver", "bronze"];
 const TEXT = {
   en: {
-    now: "Now playing", last: "Last played", ingame: "In game", off: "Console off", idle: "No game",
+    now: "Now playing", last: "Last played", ingame: "In game", off: "PS5 off", idle: "No game",
     run: "Playing for", today: "Today", total: "In total", trophies: "Trophies", latest: "Latest trophy",
     fps: "frames per second", history: "Trophy history", games: "Games", none: "No trophies yet",
     nogames: "No games yet", played: "played", min: "min ago", h: "h ago", yesterday: "yesterday", days: "days ago",
   },
   de: {
-    now: "Läuft gerade", last: "Zuletzt gespielt", ingame: "Im Spiel", off: "Konsole aus", idle: "Kein Spiel",
+    now: "Läuft gerade", last: "Zuletzt gespielt", ingame: "Im Spiel", off: "PS5 aus", idle: "Kein Spiel",
     run: "Am Stück", today: "Heute", total: "Insgesamt", trophies: "Trophäen", latest: "Neueste Trophäe",
     fps: "Bilder pro Sekunde", history: "Trophäen-Verlauf", games: "Spiele", none: "Noch keine Trophäen",
     nogames: "Noch keine Spiele", played: "gespielt", min: "Min.", h: "Std.", yesterday: "gestern", days: "Tagen",
@@ -556,7 +556,7 @@ function fmtDate(iso) {
 Object.assign(TEXT.en, {
   live: "Live", temps: "Temperatures", storage: "Storage", games: "Games", offline: "PS5 is off", since: "since", valuesfrom: "values from", platform: "Platform", fall: "All", fmissing: "Only trophies still to earn", allearned: "Every trophy of this game is earned.", fstate: { all: "All", done: "100%", open: "Started", none: "Not started", played: "Played" }, ofplayers: "of players", nolist: "The trophy list comes with \"Use the account\" on PS Export Bridge’s web page.", free: "free", absent: "not connected", ext: "Extended", needsext: "Needs extended values in PS Export Bridge",
   game: "Game", playedH: "Played", sessions: "Sessions", lastp: "Last played",
-  lasttr: "Last trophy", up: "up", firmware: "firmware", page: "Console page",
+  lasttr: "Last trophy", up: "up", firmware: "firmware", page: "PS5 page",
   level: "Level", intotal: "in total", ngames: "games", offshort: "offline", last3h: "last 3 hours", rails: "Power rails", cores: "logical cores", of: "of",
   tile: { temperature: "Temperature", power: "Power", cpu_load: "CPU load", fan: "Fan", gpu_clock: "GPU clock", gpu_power: "GPU power" },
   temp: { temp_cpu: "CPU", temp_soc_max: "SoC hottest", temp_soc_avg: "SoC average" },
@@ -577,7 +577,7 @@ Object.assign(TEXT.en, {
 Object.assign(TEXT.de, {
   live: "Live", temps: "Temperaturen", storage: "Speicher", games: "Spiele", offline: "PS5 ist aus", since: "seit", valuesfrom: "Werte von", platform: "Plattform", fall: "Alle", fmissing: "Nur fehlende Trophäen", allearned: "Alle Trophäen dieses Spiels sind geholt.", fstate: { all: "Alle", done: "100 %", open: "Angefangen", none: "Nicht begonnen", played: "Gespielt" }, ofplayers: "der Spieler", nolist: "Die Trophäen-Liste kommt mit \"Use the account\" auf der Webseite von PS Export Bridge.", free: "frei", absent: "nicht angesteckt", ext: "Erweitert", needsext: "Braucht erweiterte Werte in PS Export Bridge",
   game: "Spiel", playedH: "Gespielt", sessions: "Sitzungen", lastp: "Zuletzt gespielt",
-  lasttr: "Letzte Trophäe", up: "läuft seit", firmware: "Firmware", page: "Seite der Konsole",
+  lasttr: "Letzte Trophäe", up: "läuft seit", firmware: "Firmware", page: "Seite der PS5",
   level: "Level", intotal: "insgesamt", ngames: "Spiele", offshort: "aus", last3h: "letzte 3 Stunden", rails: "Stromschienen", cores: "logische Kerne", of: "von",
   tile: { temperature: "Temperatur", power: "Leistung", cpu_load: "CPU-Last", fan: "Lüfter", gpu_clock: "GPU-Takt", gpu_power: "GPU-Leistung" },
   temp: { temp_cpu: "CPU", temp_soc_max: "SoC heißester", temp_soc_avg: "SoC Mittel" },
@@ -1207,7 +1207,7 @@ Ps5CompactPlusCard.getConfigForm = form(() => [F_DEVICE, F_OFF(), F_MODE("blocks
 const CARDS = [
   ["ps-export-bridge-compact-card", Ps5CompactCard, "PS Export Bridge compact", "The running game in one row with gauges for frame rate, GPU, CPU and power."],
   ["ps-export-bridge-compact-plus-card", Ps5CompactPlusCard, "PS Export Bridge compact plus", "The compact row, and below it the temperatures and the free space of the drives as slim bars."],
-  ["ps-export-bridge-header-card", Ps5HeaderCard, "PS Export Bridge header", "The console with uptime and address, and the PlayStation Network account with level and trophies."],
+  ["ps-export-bridge-header-card", Ps5HeaderCard, "PS Export Bridge header", "The PS5 with uptime and address, and the PlayStation Network account with level and trophies."],
   ["ps-export-bridge-live-card", Ps5LiveCard, "PS Export Bridge live values", "Temperature, power, CPU load, fan, GPU clock and GPU power with curves."],
   ["ps-export-bridge-temperatures-card", Ps5TemperaturesCard, "PS Export Bridge temperatures", "CPU and SoC temperatures with a curve, the single sensors with extended values."],
   ["ps-export-bridge-cpu-card", Ps5CpuCard, "PS Export Bridge CPU and power rails", "Load per core and power per rail; needs extended values in PS Export Bridge."],
@@ -1216,7 +1216,7 @@ const CARDS = [
   ["ps-export-bridge-trophies-card", Ps5TrophiesCard, "PS Export Bridge trophies", "Trophy progress per game with the latest trophy."],
   ["ps-export-bridge-dashboard-card", Ps5DashboardCard, "PS Export Bridge dashboard", "The whole page: now playing, live values, temperatures, storage, play time and trophies."],
   ["ps-export-bridge-now-playing-card", Ps5NowPlayingCard, "PS Export Bridge now playing", "The running game with art, play time, trophies and frame rate; the last game when none runs."],
-  ["ps-export-bridge-trophy-history-card", Ps5TrophyHistoryCard, "PS Export Bridge trophy history", "The latest trophies with icons, also while the console is off."],
+  ["ps-export-bridge-trophy-history-card", Ps5TrophyHistoryCard, "PS Export Bridge trophy history", "The latest trophies with icons, also while the PS5 is off."],
   ["ps-export-bridge-games-card", Ps5GamesCard, "PS Export Bridge games", "Every game with icon, trophy progress and play time."],
 ];
 window.customCards = window.customCards || [];

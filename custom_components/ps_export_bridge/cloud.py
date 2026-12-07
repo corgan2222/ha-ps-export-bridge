@@ -88,7 +88,7 @@ async def wake(hass: HomeAssistant, entry) -> None:
         await entry.runtime_data.cloud.command("enterWorkingMode")
     except HomeAssistantError as err:
         raise HomeAssistantError(
-            f"{err} Waking over the LAN needs the console's Remote Play credential in this integration's options."
+            f"{err} Waking over the LAN needs the PS5's Remote Play credential in this integration's options."
         ) from err
 
 
@@ -133,6 +133,6 @@ async def start_title(hass: HomeAssistant, entry, wanted: str) -> str:
         except (ConsoleError, aiohttp.ClientError, TimeoutError):
             pass  # The payload does not answer: the console rests or is busy; Sony's cloud can still start it
     if not (len(title_id) == 9 and title_id[:4].isalpha() and title_id[4:].isdigit()):
-        raise HomeAssistantError(f"No game or app called {wanted!r} on the console.")
+        raise HomeAssistantError(f"No game or app called {wanted!r} on the PS5.")
     await data.cloud.command("launchTitle", {"titleIds": [title_id]})
     return title_id
