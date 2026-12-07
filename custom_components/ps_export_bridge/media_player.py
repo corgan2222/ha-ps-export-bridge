@@ -12,8 +12,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from homeassistant.components.media_player import (MediaPlayerEntity, MediaPlayerEntityFeature, MediaPlayerState,
-                                                   MediaType)
+from homeassistant.components.media_player import (
+    MediaPlayerEntity,
+    MediaPlayerEntityFeature,
+    MediaPlayerState,
+    MediaType,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -39,8 +43,9 @@ class ConsolePlayer(Ps5Entity, MediaPlayerEntity):
     """The PS5 as a media player."""
 
     _attr_media_content_type = MediaType.GAME
-    _attr_supported_features = (MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF
-                                | MediaPlayerEntityFeature.SELECT_SOURCE)
+    _attr_supported_features = (
+        MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF | MediaPlayerEntityFeature.SELECT_SOURCE
+    )
 
     # Polled as well: a coordinator that keeps failing tells its entities nothing more, and while the payload does not
     # answer, the console's own DDP answer has to be asked again and again.

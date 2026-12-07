@@ -25,10 +25,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
     if data.coordinator is not None:
         add([GameEvent(data.coordinator, entry), TrophyEvent(data.extras, entry)])
     if data.events is not None:
-        add([KeptEvent(data.events, entry, "download", "Download", "mdi:download",
-                       ["installed", "ready", "addon_ready", "update_added", "other"]),
-             KeptEvent(data.events, entry, "storage", "Storage job", "mdi:harddisk", ["completed", "failed", "cancelled"]),
-             KeptEvent(data.events, entry, "psn", "PlayStation Network", "mdi:account-multiple", ["friend_online", "message"])])
+        add(
+            [
+                KeptEvent(
+                    data.events,
+                    entry,
+                    "download",
+                    "Download",
+                    "mdi:download",
+                    ["installed", "ready", "addon_ready", "update_added", "other"],
+                ),
+                KeptEvent(
+                    data.events, entry, "storage", "Storage job", "mdi:harddisk", ["completed", "failed", "cancelled"]
+                ),
+                KeptEvent(
+                    data.events,
+                    entry,
+                    "psn",
+                    "PlayStation Network",
+                    "mdi:account-multiple",
+                    ["friend_online", "message"],
+                ),
+            ]
+        )
 
 
 class GameEvent(Ps5Entity, EventEntity):

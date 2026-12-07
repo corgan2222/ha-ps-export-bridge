@@ -75,7 +75,13 @@ class Ps5MediaSource(MediaSource):
         entry_id, _, path = parts
         if self.hass.config_entries.async_get_entry(entry_id) is None:
             raise Unresolvable("unknown console")
-        mime = "image/jpeg" if path.lower().endswith((".jpg", ".jpeg")) else "video/webm" if path.lower().endswith(".webm") else "video/mp4"
+        mime = (
+            "image/jpeg"
+            if path.lower().endswith((".jpg", ".jpeg"))
+            else "video/webm"
+            if path.lower().endswith(".webm")
+            else "video/mp4"
+        )
         return PlayMedia(_url(entry_id, "file", path), mime)
 
     async def async_browse_media(self, item: MediaSourceItem) -> BrowseMediaSource:
@@ -85,8 +91,14 @@ class Ps5MediaSource(MediaSource):
             if len(entries) == 1:
                 return await self._console(entries[0].entry_id)
             return BrowseMediaSource(
-                domain=DOMAIN, identifier=None, media_class=MediaClass.APP, media_content_type="", title="PS5",
-                can_play=False, can_expand=True, children_media_class=MediaClass.DIRECTORY,
+                domain=DOMAIN,
+                identifier=None,
+                media_class=MediaClass.APP,
+                media_content_type="",
+                title="PS5",
+                can_play=False,
+                can_expand=True,
+                children_media_class=MediaClass.DIRECTORY,
                 children=[self._folder(e.entry_id, e.title, MediaClass.DIRECTORY) for e in entries],
             )
         parts = item.identifier.split("|")
@@ -98,10 +110,19 @@ class Ps5MediaSource(MediaSource):
             return await self._files(parts[0], parts[1], parts[2])
         raise BrowseError("unknown item")
 
-    def _folder(self, identifier: str, title: str, media_class: MediaClass, thumbnail: str | None = None) -> BrowseMediaSource:
+    def _folder(
+        self, identifier: str, title: str, media_class: MediaClass, thumbnail: str | None = None
+    ) -> BrowseMediaSource:
         return BrowseMediaSource(
-            domain=DOMAIN, identifier=identifier, media_class=MediaClass.DIRECTORY, media_content_type="",
-            title=title, can_play=False, can_expand=True, children_media_class=media_class, thumbnail=thumbnail,
+            domain=DOMAIN,
+            identifier=identifier,
+            media_class=MediaClass.DIRECTORY,
+            media_content_type="",
+            title=title,
+            can_play=False,
+            can_expand=True,
+            children_media_class=media_class,
+            thumbnail=thumbnail,
         )
 
     async def _items(self, entry_id: str) -> list[dict]:
@@ -121,8 +142,15 @@ class Ps5MediaSource(MediaSource):
             count = sum(1 for i in items if i.get("type") == kind)
             children.append(self._folder(f"{entry_id}|{kind}", f"{title} ({count})", media_class))
         return BrowseMediaSource(
-            domain=DOMAIN, identifier=entry_id, media_class=MediaClass.DIRECTORY, media_content_type="",
-            title=entry.title, can_play=False, can_expand=True, children_media_class=MediaClass.DIRECTORY, children=children,
+            domain=DOMAIN,
+            identifier=entry_id,
+            media_class=MediaClass.DIRECTORY,
+            media_content_type="",
+            title=entry.title,
+            can_play=False,
+            can_expand=True,
+            children_media_class=MediaClass.DIRECTORY,
+            children=children,
         )
 
     async def _kind(self, entry_id: str, kind: str) -> BrowseMediaSource:
@@ -140,12 +168,21 @@ class Ps5MediaSource(MediaSource):
             children.append(self._folder(f"{entry_id}|{kind}|{tid}", f"{name} ({count[tid]})", KINDS[kind][1], picture))
         title, media_class = KINDS[kind]
         return BrowseMediaSource(
-            domain=DOMAIN, identifier=f"{entry_id}|{kind}", media_class=MediaClass.DIRECTORY, media_content_type="",
-            title=title, can_play=False, can_expand=True, children_media_class=MediaClass.DIRECTORY, children=children,
+            domain=DOMAIN,
+            identifier=f"{entry_id}|{kind}",
+            media_class=MediaClass.DIRECTORY,
+            media_content_type="",
+            title=title,
+            can_play=False,
+            can_expand=True,
+            children_media_class=MediaClass.DIRECTORY,
+            children=children,
         )
 
     async def _files(self, entry_id: str, kind: str, title_id: str) -> BrowseMediaSource:
-        items = [i for i in await self._items(entry_id) if i.get("type") == kind and (i.get("title_id") or "") == title_id]
+        items = [
+            i for i in await self._items(entry_id) if i.get("type") == kind and (i.get("title_id") or "") == title_id
+        ]
         name, picture = self._game(title_id, await self._entry(entry_id).runtime_data.console.names())
         media_class = KINDS[kind][1]
         children = []
@@ -156,15 +193,26 @@ class Ps5MediaSource(MediaSource):
             label = when.strftime("%Y-%m-%d %H:%M") + (f" · {size / 1048576:.0f} MB" if kind == "video" else "")
             children.append(
                 BrowseMediaSource(
-                    domain=DOMAIN, identifier=f"{entry_id}|f|{path}", media_class=media_class,
-                    media_content_type=MediaType.IMAGE if kind == "photo" else MediaType.VIDEO, title=label,
-                    can_play=True, can_expand=False,
+                    domain=DOMAIN,
+                    identifier=f"{entry_id}|f|{path}",
+                    media_class=media_class,
+                    media_content_type=MediaType.IMAGE if kind == "photo" else MediaType.VIDEO,
+                    title=label,
+                    can_play=True,
+                    can_expand=False,
                     # A screenshot has a small picture on the console; a video's comes from the video itself (views.py).
                     thumbnail=_url(entry_id, "thumb", path),
                 )
             )
         return BrowseMediaSource(
-            domain=DOMAIN, identifier=f"{entry_id}|{kind}|{title_id}", media_class=MediaClass.DIRECTORY,
-            media_content_type="", title=name, can_play=False, can_expand=True, children_media_class=media_class,
-            children=children, thumbnail=picture,
+            domain=DOMAIN,
+            identifier=f"{entry_id}|{kind}|{title_id}",
+            media_class=MediaClass.DIRECTORY,
+            media_content_type="",
+            title=name,
+            can_play=False,
+            can_expand=True,
+            children_media_class=media_class,
+            children=children,
+            thumbnail=picture,
         )

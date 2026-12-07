@@ -12,7 +12,6 @@ from __future__ import annotations
 from typing import Any
 
 import aiohttp
-
 from homeassistant.components.image import Image, ImageEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -34,12 +33,32 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
     if data.coordinator is None:
         return
     base = f"http://{entry.data['host']}:{WEB_PORT}"
-    add([
-        UrlImage(hass, data.coordinator, entry, "game_art", "Game art", lambda d: _art(base, d)),
-        UrlImage(hass, data.extras, entry, "trophy_icon", "Last trophy icon", _last_icon(base), lambda d: d.get("last_trophy") or {}),
-    ])
-    add(UrlImage(hass, data.extras, entry, f"trophy_history_{slot}", f"Trophy history {slot}",
-                 _history_url(base, slot), _history_item(slot)) for slot in range(1, HISTORY_SLOTS + 1))
+    add(
+        [
+            UrlImage(hass, data.coordinator, entry, "game_art", "Game art", lambda d: _art(base, d)),
+            UrlImage(
+                hass,
+                data.extras,
+                entry,
+                "trophy_icon",
+                "Last trophy icon",
+                _last_icon(base),
+                lambda d: d.get("last_trophy") or {},
+            ),
+        ]
+    )
+    add(
+        UrlImage(
+            hass,
+            data.extras,
+            entry,
+            f"trophy_history_{slot}",
+            f"Trophy history {slot}",
+            _history_url(base, slot),
+            _history_item(slot),
+        )
+        for slot in range(1, HISTORY_SLOTS + 1)
+    )
     screenshot = ScreenshotImage(hass, data.captures, entry)
     screenshot._path = (data.captures.data or {}).get("newest_screenshot")
     add([screenshot])
@@ -68,6 +87,7 @@ def _last_icon(base: str):
         last = data.get("last_trophy") or {}
         # The address changes with the trophy, so Home Assistant fetches the new icon.
         return f"{base}/api/last-trophy/icon?{last.get('trophy_set', '')}-{last.get('trophy_id', '')}" if last else None
+
     return url
 
 
@@ -75,13 +95,19 @@ def _history_item(slot: int):
     def item(data: dict[str, Any]) -> dict[str, Any]:
         history = data.get("history") or []
         return history[slot - 1] if len(history) >= slot and history[slot - 1].get("trophy") else {"trophy": None}
+
     return item
 
 
 def _history_url(base: str, slot: int):
     def url(data: dict[str, Any]) -> str | None:
         h = _history_item(slot)(data)
-        return f"{base}/api/trophy-icon/{h['trophy_set']}/{h['trophy_id']}" if h.get("trophy_set") and h.get("trophy_id") is not None else None
+        return (
+            f"{base}/api/trophy-icon/{h['trophy_set']}/{h['trophy_id']}"
+            if h.get("trophy_set") and h.get("trophy_id") is not None
+            else None
+        )
+
     return url
 
 
@@ -230,8 +256,13 @@ class ScreenshotImage(CoordinatorEntity, ImageEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         data = self.coordinator.data or {}
-        return {"file": (data.get("newest_screenshot") or "").rsplit("/", 1)[-1], "title_id": data.get("newest_screenshot_title_id"),
-                "taken": dt_util.utc_from_timestamp(data["newest_screenshot_time"]).isoformat() if data.get("newest_screenshot_time") else None}
+        return {
+            "file": (data.get("newest_screenshot") or "").rsplit("/", 1)[-1],
+            "title_id": data.get("newest_screenshot_title_id"),
+            "taken": dt_util.utc_from_timestamp(data["newest_screenshot_time"]).isoformat()
+            if data.get("newest_screenshot_time")
+            else None,
+        }
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -245,7 +276,8 @@ class ScreenshotImage(CoordinatorEntity, ImageEntity):
         if self._bytes is None and self._path:
             try:
                 async with async_get_clientsession(self.hass).get(
-                    f"{self._console.base}/media/file/{self._path}", headers=self._console.headers,
+                    f"{self._console.base}/media/file/{self._path}",
+                    headers=self._console.headers,
                     timeout=aiohttp.ClientTimeout(total=20),
                 ) as answer:
                     if answer.status == 200:

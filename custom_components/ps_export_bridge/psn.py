@@ -10,7 +10,6 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import aiohttp
-
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -68,14 +67,18 @@ class PsnClient:
             raise PsnError("an NPSSO is 64 letters and digits")
         url = f"{AUTH}/authorize?access_type=offline&client_id={CLIENT_ID}&redirect_uri={REDIRECT}&response_type=code&scope={SCOPE}"
         try:
-            async with self._session.get(url, headers={"Cookie": f"npsso={self.npsso}"}, allow_redirects=False, timeout=TIMEOUT) as answer:
+            async with self._session.get(
+                url, headers={"Cookie": f"npsso={self.npsso}"}, allow_redirects=False, timeout=TIMEOUT
+            ) as answer:
                 location = answer.headers.get("Location", "")
         except (aiohttp.ClientError, TimeoutError) as err:
             raise PsnError(f"asking for a code: {err}") from err
         code = (parse_qs(urlparse(location).query).get("code") or [""])[0]
         if not code:
             raise PsnError("asking for a code: no code; the NPSSO is wrong or has run out")
-        await self._tokens(f"code={code}&redirect_uri={REDIRECT}&grant_type=authorization_code&token_format=jwt", "asking for tokens")
+        await self._tokens(
+            f"code={code}&redirect_uri={REDIRECT}&grant_type=authorization_code&token_format=jwt", "asking for tokens"
+        )
 
     async def _ready(self) -> None:
         now = time.time()
@@ -83,7 +86,9 @@ class PsnClient:
             return
         if self._refresh and self._refresh_until > now + 60:
             try:
-                await self._tokens(f"refresh_token={self._refresh}&grant_type=refresh_token&token_format=jwt&scope={SCOPE}", "renewing")
+                await self._tokens(
+                    f"refresh_token={self._refresh}&grant_type=refresh_token&token_format=jwt&scope={SCOPE}", "renewing"
+                )
                 return
             except PsnError:
                 pass
@@ -140,11 +145,18 @@ class PsnClient:
                 break
             for t in items:
                 earned, defined = t.get("earnedTrophies") or {}, t.get("definedTrophies") or {}
-                out.append({
-                    "set": t.get("npCommunicationId"), "name": t.get("trophyTitleName"), "platform": t.get("trophyTitlePlatform"),
-                    "icon": t.get("trophyTitleIconUrl"), "progress": t.get("progress"), "updated": t.get("lastUpdatedDateTime"),
-                    "earned": sum(int(v or 0) for v in earned.values()), "trophies": sum(int(v or 0) for v in defined.values()),
-                })
+                out.append(
+                    {
+                        "set": t.get("npCommunicationId"),
+                        "name": t.get("trophyTitleName"),
+                        "platform": t.get("trophyTitlePlatform"),
+                        "icon": t.get("trophyTitleIconUrl"),
+                        "progress": t.get("progress"),
+                        "updated": t.get("lastUpdatedDateTime"),
+                        "earned": sum(int(v or 0) for v in earned.values()),
+                        "trophies": sum(int(v or 0) for v in defined.values()),
+                    }
+                )
         return out
 
     async def post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -162,7 +174,9 @@ class PsnClient:
 
     async def consoles(self) -> list[dict[str, Any]]:
         """The account's PS5 consoles as the PlayStation App knows them: [{"duid", "device": {...}}]."""
-        data = await self.get("/cloudAssistedNavigation/v2/users/me/clients?platform=PS5&includeFields=device,systemData")
+        data = await self.get(
+            "/cloudAssistedNavigation/v2/users/me/clients?platform=PS5&includeFields=device,systemData"
+        )
         return [c for c in data.get("clients") or [] if c.get("duid")]
 
     async def command(self, duid: str, command: str, parameters: dict[str, Any] | None = None) -> None:

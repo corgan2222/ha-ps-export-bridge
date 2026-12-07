@@ -24,8 +24,10 @@ def choose_prefixes(entries: list[tuple[str, str | None, str]]) -> dict[str, str
             new = BASE
         else:
             source = "".join(c for c in (console_id or entry_id).lower() if c.isalnum()) or entry_id.lower()
-            new = next((f"{BASE}_{source[-n:]}" for n in range(4, len(source) + 1) if f"{BASE}_{source[-n:]}" not in taken),
-                       f"{BASE}_{entry_id.lower()}")
+            new = next(
+                (f"{BASE}_{source[-n:]}" for n in range(4, len(source) + 1) if f"{BASE}_{source[-n:]}" not in taken),
+                f"{BASE}_{entry_id.lower()}",
+            )
         taken.add(new)
         chosen[entry_id] = new
     return chosen

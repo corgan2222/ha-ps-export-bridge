@@ -12,7 +12,6 @@ from collections import OrderedDict
 
 import aiohttp
 from aiohttp import web
-
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntryState
@@ -54,16 +53,36 @@ class MediaProxyView(HomeAssistantView):
                     while len(self._pictures) > 600:
                         self._pictures.popitem(last=False)
         self._pictures.move_to_end(key)
-        return web.Response(body=picture, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=2592000"})
+        return web.Response(
+            body=picture, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=2592000"}
+        )
 
     async def _frame(self, console, path: str, second: int) -> bytes:
         token = console.headers["X-PS-Export-Bridge-Token"]
         process = await asyncio.create_subprocess_exec(
-            get_ffmpeg_manager(self.hass).binary, "-hide_banner", "-loglevel", "error",
-            "-headers", f"X-PS-Export-Bridge-Token: {token}\r\n", "-ss", str(second),
-            "-i", f"{console.base}/media/file/{path}",
-            "-frames:v", "1", "-vf", "scale=320:-2", "-f", "image2", "-c:v", "mjpeg", "-q:v", "5", "pipe:1",
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+            get_ffmpeg_manager(self.hass).binary,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-headers",
+            f"X-PS-Export-Bridge-Token: {token}\r\n",
+            "-ss",
+            str(second),
+            "-i",
+            f"{console.base}/media/file/{path}",
+            "-frames:v",
+            "1",
+            "-vf",
+            "scale=320:-2",
+            "-f",
+            "image2",
+            "-c:v",
+            "mjpeg",
+            "-q:v",
+            "5",
+            "pipe:1",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
         )
         try:
             out, _ = await asyncio.wait_for(process.communicate(), timeout=30)
@@ -79,8 +98,13 @@ class MediaProxyView(HomeAssistantView):
     async def get(self, request: web.Request, entry_id: str, kind: str, path: str) -> web.StreamResponse:
         """Fetch the file from the console and pass it on as it comes."""
         entry = self.hass.config_entries.async_get_entry(entry_id)
-        if (entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED
-                or kind not in ("file", "thumb") or ".." in path):
+        if (
+            entry is None
+            or entry.domain != DOMAIN
+            or entry.state is not ConfigEntryState.LOADED
+            or kind not in ("file", "thumb")
+            or ".." in path
+        ):
             raise web.HTTPNotFound
         console = entry.runtime_data.console
         if kind == "thumb" and path.startswith("video/"):
@@ -99,7 +123,11 @@ class MediaProxyView(HomeAssistantView):
             raise web.HTTPBadGateway(text=f"the console does not answer: {err}") from err
         try:
             if upstream.status not in (200, 206):
-                raise web.HTTPNotFound if upstream.status == 404 else web.HTTPBadGateway(text=f"the console answered {upstream.status}")
+                raise (
+                    web.HTTPNotFound
+                    if upstream.status == 404
+                    else web.HTTPBadGateway(text=f"the console answered {upstream.status}")
+                )
             response = web.StreamResponse(status=upstream.status)
             for name in PASSED_HEADERS:
                 if name in upstream.headers:
@@ -115,7 +143,12 @@ class MediaProxyView(HomeAssistantView):
 
 
 # Sony's servers the payload talks to (its src/psn.c); the relay goes nowhere else.
-SONY_HOSTS = ("ca.account.sony.com", "m.np.playstation.com", "psnobj.prod.dl.playstation.net", "image.api.playstation.com")
+SONY_HOSTS = (
+    "ca.account.sony.com",
+    "m.np.playstation.com",
+    "psnobj.prod.dl.playstation.net",
+    "image.api.playstation.com",
+)
 
 
 class RelayView(HomeAssistantView):
@@ -136,8 +169,12 @@ class RelayView(HomeAssistantView):
     async def post(self, request: web.Request, entry_id: str) -> web.StreamResponse:
         entry = self.hass.config_entries.async_get_entry(entry_id)
         given = request.headers.get("X-PS-Export-Bridge-Token", "").encode()
-        if (entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED
-                or not hmac.compare_digest(given, (entry.data.get("token") or "").encode())):
+        if (
+            entry is None
+            or entry.domain != DOMAIN
+            or entry.state is not ConfigEntryState.LOADED
+            or not hmac.compare_digest(given, (entry.data.get("token") or "").encode())
+        ):
             return web.Response(status=403, text="not this console")
         target = request.headers.get("X-Relay-URL", "")
         host = target.split("/", 3)[2] if target.startswith("https://") and target.count("/") >= 2 else ""
@@ -153,8 +190,14 @@ class RelayView(HomeAssistantView):
         body = await request.read() if method == "POST" else None
         session = async_get_clientsession(self.hass)
         try:
-            async with session.request(method, target, headers=forward, data=body, allow_redirects=False,
-                                       timeout=aiohttp.ClientTimeout(total=25)) as answer:
+            async with session.request(
+                method,
+                target,
+                headers=forward,
+                data=body,
+                allow_redirects=False,
+                timeout=aiohttp.ClientTimeout(total=25),
+            ) as answer:
                 data = await answer.read()
                 out = {"Content-Type": answer.headers.get("Content-Type", "application/octet-stream")}
                 if "Location" in answer.headers:

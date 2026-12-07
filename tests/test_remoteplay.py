@@ -16,9 +16,12 @@ spec.loader.exec_module(rp)
 nonce = bytes(range(16))
 request, k0 = rp.request(1234567890123456789, 12345678, nonce)
 assert len(request) == 743, len(request)
-assert hashlib.sha256(request).hexdigest() == "899f422f0347847c2758eeb79072d69bba372d56f8f85a68e60c44865139e629", "request"
-answer = bytes.fromhex("348c3ab58e20bd908fee01d63eb7833afc916a3ec032a07053fd17752df60987"
-                       "168b19e631e7246429a583b4cfe3cc202abbc55083")
+assert hashlib.sha256(request).hexdigest() == "899f422f0347847c2758eeb79072d69bba372d56f8f85a68e60c44865139e629", (
+    "request"
+)
+answer = bytes.fromhex(
+    "348c3ab58e20bd908fee01d63eb7833afc916a3ec032a07053fd17752df60987168b19e631e7246429a583b4cfe3cc202abbc55083"
+)
 fields = rp.parse_answer(b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n" + answer, k0, nonce)
 assert fields == {"PS5-RegistKey": "3132333435363738", "PS5-Nickname": "test"}, fields
 # An encrypted body that holds CR LF itself must be read whole.

@@ -7,7 +7,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import PERCENTAGE, UnitOfFrequency, UnitOfInformation, UnitOfPower, UnitOfTemperature, UnitOfTime
+from homeassistant.const import (
+    PERCENTAGE,
+    UnitOfFrequency,
+    UnitOfInformation,
+    UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -60,10 +67,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
     add([CapturesSensor(data.captures, entry)])
     if data.coordinator is not None:
         add(Ps5Sensor(data.coordinator, entry, r) for r in READINGS)
-        add([
-            ExtrasSensor(data.extras, entry, "last_trophy", "Last trophy", "last_trophy", "trophy", None, "mdi:trophy-award"),
-            ExtrasSensor(data.extras, entry, "trophy_progress", "Trophy progress", "game_trophies", "progress", PERCENTAGE, "mdi:trophy-outline"),
-        ])
+        add(
+            [
+                ExtrasSensor(
+                    data.extras, entry, "last_trophy", "Last trophy", "last_trophy", "trophy", None, "mdi:trophy-award"
+                ),
+                ExtrasSensor(
+                    data.extras,
+                    entry,
+                    "trophy_progress",
+                    "Trophy progress",
+                    "game_trophies",
+                    "progress",
+                    PERCENTAGE,
+                    "mdi:trophy-outline",
+                ),
+            ]
+        )
         if data.games is not None:
             add([TrophyGamesSensor(data.games, entry)])
     if data.account is not None:
@@ -150,7 +170,9 @@ class CapturesSensor(Ps5Entity, SensorEntity):
 class ExtrasSensor(Ps5Entity, SensorEntity):
     """The newest trophy (value: its name) or the running game's progress (value: percent), as over MQTT."""
 
-    def __init__(self, coordinator, entry, key: str, name: str, field: str, value: str, unit: str | None, icon: str) -> None:
+    def __init__(
+        self, coordinator, entry, key: str, name: str, field: str, value: str, unit: str | None, icon: str
+    ) -> None:
         super().__init__(coordinator, entry, key, name, "sensor")
         self._field, self._value = field, value
         self._attr_native_unit_of_measurement = unit
