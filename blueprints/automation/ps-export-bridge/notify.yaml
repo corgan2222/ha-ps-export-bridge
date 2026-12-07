@@ -63,7 +63,8 @@ blueprint:
       input:
         console_id:
           name: Console ID
-          description: The ID in the topics of PS Export Bridge, ps5/<console ID>/... It is shown on the payload's web page.
+          description: >-
+            The ID in the topics of PS Export Bridge, ps5/<console ID>/... It is shown on the payload's web page.
           selector:
             text:
         ha_url:

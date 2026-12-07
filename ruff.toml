@@ -1,0 +1,6 @@
+line-length = 120
+target-version = "py313"
+extend-exclude = ["custom_components/ps_export_bridge/frontend"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
