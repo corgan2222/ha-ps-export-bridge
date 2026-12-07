@@ -362,7 +362,7 @@ ha-card{cursor:pointer}`;
         const r = await hass.callWS({ type: "history/history_during_period", entity_ids: [id], minimal_response: true,
           no_attributes: true, start_time: new Date(Date.now() - (parseInt(this._config.fps_minutes, 10) || 30) * 60000).toISOString() });
         this._fpsPts = (r[id] || []).map((p) => num(p.s)).filter((v) => v != null);
-      } catch (e) { this._fpsPts = []; }
+      } catch { this._fpsPts = []; }
     }
     const pts = thin(this._fpsPts || []);
     if (pts.length < 2 || !svg.isConnected) return;
@@ -513,7 +513,7 @@ function thin(a) {
   return step > 1 ? a.filter((_, i) => i % step === 0 || i === a.length - 1) : a;
 }
 /* Numeric history of some entities over the last minutes, from the recorder. */
-async function history(hass, ids, minutes, end) {
+async function recorderHistory(hass, ids, minutes, end) {
   const out = {};
   try {
     /* end: the curves of the minutes before that moment, for a console that is off. */
@@ -522,7 +522,7 @@ async function history(hass, ids, minutes, end) {
     if (end) query.end_time = new Date(end).toISOString();
     const r = await hass.callWS(query);
     ids.forEach((id) => { out[id] = thin((r[id] || []).map((p) => num(p.s)).filter((v) => v != null)); });
-  } catch (e) { /* no recorder: the curves stay empty */ }
+  } catch { /* no recorder: the curves stay empty */ }
   return out;
 }
 function heat(t) { return t >= 85 ? "#f87171" : t >= 70 ? "#fbbf24" : t >= 55 ? "#a78bfa" : "#38e1ff"; }
@@ -923,7 +923,7 @@ class Ps5DashboardCard extends Ps5Card {
           .filter((p) => p.state != null && p.state !== "unavailable" && p.state !== "unknown").pop();
         if (good) this._kept[id] = Object.assign({ entity_id: id }, good);
       });
-    } catch (e) { /* no recorder */ }
+    } catch { /* no recorder */ }
     this._html = {};
     this._curves();
   }
@@ -949,8 +949,8 @@ class Ps5DashboardCard extends Ps5Card {
     this._hAt = Date.now();
     const id = (k) => "sensor." + this._e(k);
     const [a, b] = await Promise.all([
-      this._has("live") ? history(this._hass, TILES.map((x) => id(x[0])), 60, this._keep && this._offAt) : {},
-      this._has("temps") ? history(this._hass, TEMPS.map((x) => id(x[0])), 180, this._keep && this._offAt) : {}]);
+      this._has("live") ? recorderHistory(this._hass, TILES.map((x) => id(x[0])), 60, this._keep && this._offAt) : {},
+      this._has("temps") ? recorderHistory(this._hass, TEMPS.map((x) => id(x[0])), 180, this._keep && this._offAt) : {}]);
     this._h = Object.assign({}, a, b);
     this._fill();
   }
