@@ -1,4 +1,4 @@
-pytest-homeassistant-custom-component==0.13.316
+pytest-homeassistant-custom-component==0.13.375
 # Home Assistant's ffmpeg component (a dependency in the manifest) imports it; the version is the one that
-# Home Assistant 2026.2.3, pinned by the line above, requires.
+# Home Assistant version pinned by the line above requires.
 ha-ffmpeg==3.2.2
