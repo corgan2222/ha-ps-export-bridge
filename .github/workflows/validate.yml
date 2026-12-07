@@ -37,3 +37,12 @@ jobs:
           python tests/test_find_title.py
           python tests/test_names.py
           python tests/test_remoteplay.py
+      - name: Cards copy matches the cards repository
+        env:
+          CARDS_REQUIRED: "1"
+          CARDS_REPO: corgan2222/lovelace-ps-export-bridge-card
+        run: |
+          mkdir -p ../lovelace-ps-export-bridge-card
+          curl -fsSL -o ../lovelace-ps-export-bridge-card/ps-export-bridge-card.js \
+            "https://raw.githubusercontent.com/$CARDS_REPO/main/ps-export-bridge-card.js"
+          python tests/test_cards_copy.py
