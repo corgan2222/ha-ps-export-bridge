@@ -80,16 +80,29 @@ Both at once works too: the entities then exist twice, under both names.
 
 ## 📥 Installing
 
-You need the **PS Export Bridge payload 0.48.0 or newer** running on the PS5.
+You need Home Assistant 2026.3 or newer and [HACS](https://hacs.xyz/).
 
-1. **Install the integration.** In HACS add `https://github.com/corgan2222/ha-ps-export-bridge` as a custom repository
-   (category Integration) and download it, or copy `custom_components/ps_export_bridge` into your `config/custom_components`.
-   Restart Home Assistant.
-2. **Add the console.** Home Assistant finds the PS5 by itself: *Settings → Devices & services*, "Discovered",
-   **Add**. Not there? Add "PS Export Bridge" by hand and type the console's address.
-3. **Pair.** Open the payload's web page (`http://<console-ip>:9161`), choose **PS Export Bridge integration** under
-   "Connect to Home Assistant" and press **Show a code**. Type the six digits into Home Assistant. The code works once, for five
-   minutes.
+**0. The payload on the PS5.** The [PS Export Bridge payload](https://github.com/corgan2222/ps-export-bridge) 0.48.0 or
+newer must run on the console. With [Payload Manager NG](https://github.com/corgan2222/ps5-payload-manager): *Get
+Payloads*, search for **ps-export-bridge**, install and start it. Or send `ps5-export-bridge.elf` from the
+[latest release](https://github.com/corgan2222/ps-export-bridge/releases/latest) to your ELF loader.
+
+**1. Install the integration.** Open the repository in HACS, download it and restart Home Assistant.
+
+<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=corgan2222&repository=ha-ps-export-bridge&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS" /></a>
+
+Or by hand: in HACS add `https://github.com/corgan2222/ha-ps-export-bridge` as a custom repository (category
+Integration). Without HACS copy `custom_components/ps_export_bridge` from the
+[latest release](https://github.com/corgan2222/ha-ps-export-bridge/releases/latest) into `config/custom_components`.
+
+**2. Add the console.** Home Assistant finds the PS5 by itself: *Settings → Devices & services*, "Discovered",
+**Add**. Not there? Add it by hand and type the console's address:
+
+<a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=ps_export_bridge"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add integration" /></a>
+
+**3. Pair.** Open the payload's web page (`http://<console-ip>:9161`), choose **PS Export Bridge integration** under
+"Connect to Home Assistant" and press **Show a code**. Type the six digits into Home Assistant. The code works once,
+for five minutes.
 
 <p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/connect-integration.png?v=0.7.0" width="800" alt="The pairing code on the payload's web page" /></p>
 
