@@ -63,7 +63,8 @@ class ConsolePlayer(Ps5Entity, MediaPlayerEntity):
         return True  # off and rest mode are states of the player, not a missing player
 
     async def async_update(self) -> None:
-        """Every scan interval: nothing while the payload answers (the coordinator brings that), DDP while it does not."""
+        """Every scan interval: nothing while the payload answers (the coordinator brings that), DDP while it does
+        not."""
         if not self.coordinator.last_update_success:
             self._ddp = await ddp_state(self._entry.data["host"])
             _LOGGER.debug("The payload does not answer; DDP says %s", self._ddp)

@@ -1,5 +1,7 @@
-"""Set up a console: Home Assistant finds it by itself (zeroconf, the payload announces _ps-bridge._tcp), or the user types
-its address; either way the six-digit code from the payload's web page pairs it, and the payload hands over the token."""
+"""Set up a console: Home Assistant finds it by itself (zeroconf, the payload announces _ps-bridge._tcp), or the user
+types
+its address; either way the six-digit code from the payload's web page pairs it, and the payload hands over the
+token."""
 
 from __future__ import annotations
 

@@ -1,4 +1,5 @@
-"""Entity names per console (custom_components/ps_export_bridge/names.py): the first console keeps ps_export_bridge, further ones get
+"""Entity names per console (custom_components/ps_export_bridge/names.py): the first console keeps ps_export_bridge,
+further ones get
 a prefix of their own, and the payload's MQTT names in its answers point at the console that sent them.
 
     python tests/test_names.py

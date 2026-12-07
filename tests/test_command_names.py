@@ -22,7 +22,8 @@ if source.is_file():
     )
 
 button = (COMPONENT / "button.py").read_text(encoding="utf-8")
-# The buttons' commands, read from their table BUTTONS = (("rest", ...), ...): a typo there is a command PS Export Bridge
+# The buttons' commands, read from their table BUTTONS = (("rest", ...), ...): a typo there is a command PS Export
+# Bridge
 # does not know.
 table = re.search(r"^BUTTONS = (.+)$", button, re.M)
 assert table, "BUTTONS not found in button.py"

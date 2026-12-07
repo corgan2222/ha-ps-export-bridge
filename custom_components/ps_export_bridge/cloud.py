@@ -1,4 +1,5 @@
-"""What Home Assistant does for the console when the payload cannot: wake it through Sony's cloud, start a game that way,
+"""What Home Assistant does for the console when the payload cannot: wake it through Sony's cloud, start a game that
+way,
 and ask the console itself whether it is on or resting (DDP).
 
 The cloud commands are the PlayStation App's (POST .../cloudAssistedNavigation/v2/users/me/commands); they need the

@@ -1,4 +1,5 @@
-"""select.ps_export_bridge_game_select for the direct way: the game "Start game" starts, chosen from the installed ones."""
+"""select.ps_export_bridge_game_select for the direct way: the game "Start game" starts, chosen from the installed
+ones."""
 
 from __future__ import annotations
 

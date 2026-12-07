@@ -134,13 +134,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
         account = AccountCoordinator(hass, entry, host, npsso)
         await account.async_refresh()
     elif borrowed := borrowed_npsso(hass):
-        # Over MQTT the payload sends the account itself, once it has one: hand it the PlayStation Network integration's.
+        # Over MQTT the payload sends the account itself, once it has one: hand it the PlayStation Network
+        # integration's.
         # ponytail: looked at once at setup; a PSN integration that loads later is picked up at the next reload.
         entry.async_create_background_task(
             hass, hand_to_console(hass, host, borrowed), f"{DOMAIN} hand over the account"
         )
     entry.runtime_data = Ps5Data(console, coordinator, extras, games, account, captures, events, Cloud(hass, entry))
-    # Tell the payload where the relay is, now and every two minutes: the payload forgets it when it starts again, and its web
+    # Tell the payload where the relay is, now and every two minutes: the payload forgets it when it starts again, and
+    # its web
     # page shows Home Assistant as connected while it knows the relay.
     await _offer_relay(hass, entry)
 
@@ -155,7 +157,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
 
 
 def _keep_prefix(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
-    """Gives the entry the start of its entity IDs once: ps_export_bridge for the first console, ps_export_bridge_<end of its ID> for
+    """Gives the entry the start of its entity IDs once: ps_export_bridge for the first console, ps_export_bridge_<end
+    of its ID> for
     each further one. Chosen without waiting on anything, so two consoles setting up at once cannot both take it."""
     if entry.data.get(CONF_PREFIX):
         return
@@ -200,7 +203,8 @@ async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry, withdraw: boo
 
 
 async def _serve_cards(hass: HomeAssistant) -> None:
-    """The payload's dashboard cards, loaded on every page: no resource to add by hand. A copy added by hand as well does
+    """The payload's dashboard cards, loaded on every page: no resource to add by hand. A copy added by hand as well
+    does
     no harm, the cards define their elements only once."""
     if not CARDS.is_file():
         return

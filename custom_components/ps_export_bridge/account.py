@@ -1,7 +1,8 @@
 """The PlayStation Network account, from the first source that has it:
 
 1. The payload on the console, when its account box is connected (/api/psn/status, /api/psn/overview),
-2. Home Assistant's PlayStation Network integration, while it runs: its NPSSO is handed to the payload once, so the payload
+2. Home Assistant's PlayStation Network integration, while it runs: its NPSSO is handed to the payload once, so the
+payload
    joins console and account itself; when the payload cannot take it, this integration signs in with it (psn.py), and
    the integration's entities are the last resort,
 3. this integration's own sign-in, when an NPSSO is entered in its options (psn.py).
@@ -158,7 +159,8 @@ class AccountCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise UpdateFailed(f"PlayStation Network: {err}") from err
             return {**data, "source": "home_assistant"}
         raise UpdateFailed(
-            "no source has the account: connect it on the payload's web page, set up the PlayStation Network integration, or enter an NPSSO in this integration's options"
+            "no source has the account: connect it on the payload's web page, set up the PlayStation Network "
+            "integration, or enter an NPSSO in this integration's options"
         )
 
 

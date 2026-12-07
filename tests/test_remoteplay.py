@@ -1,4 +1,5 @@
-"""The integration's Remote Play registration (custom_components/ps_export_bridge/remoteplay.py) against a vector made with
+"""The integration's Remote Play registration (custom_components/ps_export_bridge/remoteplay.py) against a vector made
+with
 pyremoteplay 0.7.6 on 2026-12-06: same nonce, PIN and account, the same request byte for byte.
 
     python tests/test_remoteplay.py   (a Python with the cryptography package, as Home Assistant has)

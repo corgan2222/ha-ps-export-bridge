@@ -1,7 +1,8 @@
 """Constants of the PS Export Bridge integration."""
 
 DOMAIN = "ps_export_bridge"
-# The start of every entity ID the integration makes: sensor.ps_export_bridge_temperature where MQTT has sensor.ps5_temperature.
+# The start of every entity ID the integration makes: sensor.ps_export_bridge_temperature where MQTT has
+# sensor.ps5_temperature.
 PREFIX = "ps_export_bridge"
 
 CONF_TOKEN = "token"

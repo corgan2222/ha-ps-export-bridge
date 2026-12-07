@@ -41,10 +41,10 @@ def pixel(x, y):
     # path M18 40 L32 20 L46 40, stroke 6, round caps and joins
     chevron = min(segment(x, y, 18 * U, 40 * U, 32 * U, 20 * U), segment(x, y, 32 * U, 20 * U, 46 * U, 40 * U)) - 3 * U
     if chevron < 0:
-        return gradient(x, y, 18 * U, 20 * U, 46 * U, 40 * U) + (255,)
+        return (*gradient(x, y, 18 * U, 20 * U, 46 * U, 40 * U), 255)
     if math.hypot(x - 32 * U, y - 44 * U) < 4 * U:
-        return gradient(x, y, 28 * U, 40 * U, 36 * U, 48 * U) + (255,)
-    return DARK + (255,)
+        return (*gradient(x, y, 28 * U, 40 * U, 36 * U, 48 * U), 255)
+    return (*DARK, 255)
 
 
 def render(size, samples=4):

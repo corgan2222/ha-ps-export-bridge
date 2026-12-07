@@ -35,7 +35,8 @@ def choose_prefixes(entries: list[tuple[str, str | None, str]]) -> dict[str, str
 
 def own_names(value: Any, prefix: str) -> Any:
     """The payload names entities in its answers as MQTT makes them (image.ps5_game_ppsa38500); the integration's carry
-    this console's prefix (image.ps_export_bridge_game_ppsa38500), so a card following such a name stays with this console."""
+    this console's prefix (image.ps_export_bridge_game_ppsa38500), so a card following such a name stays with this
+    console."""
     if isinstance(value, dict):
         return {k: own_names(v, prefix) for k, v in value.items()}
     if isinstance(value, list):

@@ -65,7 +65,10 @@ class PsnClient:
         """NPSSO to a code, the code to tokens."""
         if not npsso_valid(self.npsso):
             raise PsnError("an NPSSO is 64 letters and digits")
-        url = f"{AUTH}/authorize?access_type=offline&client_id={CLIENT_ID}&redirect_uri={REDIRECT}&response_type=code&scope={SCOPE}"
+        url = (
+            f"{AUTH}/authorize?access_type=offline&client_id={CLIENT_ID}&redirect_uri={REDIRECT}"
+            f"&response_type=code&scope={SCOPE}"
+        )
         try:
             async with self._session.get(
                 url, headers={"Cookie": f"npsso={self.npsso}"}, allow_redirects=False, timeout=TIMEOUT

@@ -1,6 +1,7 @@
 """The direct way's pictures, with the entity IDs and attributes the payload sends over MQTT:
 
-- image.ps_export_bridge_game_<key>: each game Home Assistant gets (/api/ha/games), its icon from Sony's servers when the payload
+- image.ps_export_bridge_game_<key>: each game Home Assistant gets (/api/ha/games), its icon from Sony's servers when
+the payload
   knows it, else from the console;
 - image.ps_export_bridge_game_art: the running game's art;
 - image.ps_export_bridge_trophy_icon: the newest trophy's icon;
@@ -112,7 +113,8 @@ def _history_url(base: str, slot: int):
 
 
 class ConsoleImage(ImageEntity):
-    """A picture that may come from the payload's web API: those requests carry the token, which the payload takes as the
+    """A picture that may come from the payload's web API: those requests carry the token, which the payload takes as
+    the
     login when its web page has a password. Pictures from elsewhere (Sony's servers) load as usual."""
 
     _host: str

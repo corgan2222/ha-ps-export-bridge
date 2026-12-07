@@ -18,6 +18,7 @@ if not card.is_file():
 else:
     same = copy.read_bytes().replace(b"\r\n", b"\n") == card.read_bytes().replace(b"\r\n", b"\n")
     assert same, (
-        "frontend/ps-export-bridge-card.js differs from ../lovelace-ps-export-bridge-card/ps-export-bridge-card.js: run python tools/sync_cards.py"
+        "frontend/ps-export-bridge-card.js differs from ../lovelace-ps-export-bridge-card/ps-export-bridge-card.js: "
+        "run python tools/sync_cards.py"
     )
     print("cards copy: ok")

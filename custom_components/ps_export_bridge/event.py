@@ -2,9 +2,11 @@
 
 - event.ps_export_bridge_game: "started" or "stopped" when "game running" changes;
 - event.ps_export_bridge_trophy: the grade ("bronze" ... "platinum") when the newest trophy changes;
-- event.ps_export_bridge_download and event.ps_export_bridge_storage: what the payload keeps of the console's notifications and of
+- event.ps_export_bridge_download and event.ps_export_bridge_storage: what the payload keeps of the console's
+notifications and of
   ShadowMountPlus' storage jobs (/api/ha/events), with MQTT's event types and payloads;
-- event.ps_export_bridge_psn: a friend came online, a chat has something new (the payload reads the presence every 5 minutes).
+- event.ps_export_bridge_psn: a friend came online, a chat has something new (the payload reads the presence every 5
+minutes).
 """
 
 from __future__ import annotations
