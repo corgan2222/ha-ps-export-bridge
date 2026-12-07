@@ -63,7 +63,7 @@
           "credential": "Weckt die PS5 über das Netzwerk aus dem Ruhemodus. Die dezimale user-credential oder der 16-stellige RegistKey einer Remote-Play-Registrierung mit dieser Konsole. Ohne sie weckt Sonys Cloud, die nur Konsolen kennt, die im PlayStation Network angemeldet sind.",
           "pin": "Auf der PS5: Einstellungen → System → Remote Play → Remote Play aktivieren → Gerät verknüpfen. Die 8 Ziffern von dort eintragen; die PIN gilt einige Minuten. Die Integration koppelt und speichert die Credential unten."
         },
-        "description": "Das PlayStation-Network-Konto kommt von PS Export Bridge, wenn dort der Konto-Kasten verbunden ist, sonst aus der PlayStation-Network-Integration von Home Assistant, solange sie läuft (ihr NPSSO wird übernommen und an PS Export Bridge weitergegeben, hier ist nichts einzutragen), sonst über das NPSSO unten. So bekommst du es: im Browser bei https://www.playstation.com anmelden, dann https://ca.account.sony.com/api/v1/ssocookie öffnen und die 64 Zeichen nach \"npsso\" kopieren. Es wirkt wie ein Passwort für das Konto und bleibt in den Einstellungen dieser Integration."
+        "description": "Das PlayStation-Network-Konto kommt von PS Export Bridge, wenn dort der Konto-Kasten verbunden ist, sonst aus der PlayStation-Network-Integration von Home Assistant, solange sie läuft (ihr NPSSO wird übernommen und an PS Export Bridge weitergegeben, hier ist nichts einzutragen), sonst über das NPSSO unten. So bekommst du es: im Browser bei {psn_url} anmelden, dann {ssocookie_url} öffnen und die 64 Zeichen nach \"npsso\" kopieren. Es wirkt wie ein Passwort für das Konto und bleibt in den Einstellungen dieser Integration."
       }
     },
     "error": {

@@ -305,7 +305,7 @@ async def test_options_npsso_refused_then_success(hass: HomeAssistant) -> None:
         result = await hass.config_entries.options.async_configure(result["flow_id"], _options(**{CONF_NPSSO: NPSSO}))
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {CONF_NPSSO: "npsso_refused"}
-    assert result["description_placeholders"] == {"error": "no code"}
+    assert result["description_placeholders"]["error"] == "no code"
 
     with patch(SIGN_IN):
         result = await hass.config_entries.options.async_configure(result["flow_id"], _options(**{CONF_NPSSO: OTHER_NPSSO}))

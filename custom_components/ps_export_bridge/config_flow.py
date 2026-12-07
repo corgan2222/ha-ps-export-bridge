@@ -143,7 +143,9 @@ class Ps5OptionsFlow(OptionsFlowWithReload):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The one step: the NPSSO is checked by signing in, the PIN by pairing, before anything is kept."""
         errors: dict[str, str] = {}
-        placeholders = {"error": ""}
+        # Home Assistant keeps addresses out of translated texts: the two links come in as placeholders.
+        placeholders = {"error": "", "psn_url": "https://www.playstation.com",
+                        "ssocookie_url": "https://ca.account.sony.com/api/v1/ssocookie"}
         options = self.config_entry.options
         if user_input is not None:
             npsso = (user_input.get(CONF_NPSSO) or "").strip()
