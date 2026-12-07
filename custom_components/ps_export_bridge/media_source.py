@@ -166,7 +166,7 @@ class Ps5MediaSource(MediaSource):
         for tid in sorted(newest, key=lambda t: newest[t], reverse=True):
             name, picture = self._game(tid, names)
             children.append(self._folder(f"{entry_id}|{kind}|{tid}", f"{name} ({count[tid]})", KINDS[kind][1], picture))
-        title, media_class = KINDS[kind]
+        title, _ = KINDS[kind]
         return BrowseMediaSource(
             domain=DOMAIN,
             identifier=f"{entry_id}|{kind}",
