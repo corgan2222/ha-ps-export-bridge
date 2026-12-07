@@ -17,6 +17,8 @@
 - Bronze on Home Assistant's quality scale: a refused token stops setup and asks for a new code (reauthentication),
   config flow tests and CI (hassfest, HACS validation, the tests). `quality_scale.yaml` lists where the integration
   stands.
+- CI: ruff (lint and format) and yamllint run on every push and pull request, next to actionlint; release notes are
+  drafted from the labels of merged pull requests, and Dependabot watches the workflows and the test requirements.
 
 ## 0.6.3
 
