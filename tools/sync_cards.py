@@ -1,6 +1,6 @@
 """Copies the dashboard cards from their own repository, checked out next to this one, into the integration.
 
-    python tools/sync_cards.py
+python tools/sync_cards.py
 """
 
 import shutil

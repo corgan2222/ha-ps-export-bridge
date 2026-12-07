@@ -1,0 +1,16 @@
+extends: default
+ignore: |
+  custom_components/
+rules:
+  line-length:
+    max: 120
+  # "on" is a workflow key, not a boolean.
+  truthy:
+    allowed-values: ["true", "false", "on"]
+    check-keys: false
+  # Workflows and blueprints begin without a document start marker.
+  document-start: disable
+  # Git stores LF; a Windows checkout with autocrlf shows CRLF.
+  new-lines: disable
+  comments:
+    min-spaces-from-content: 1

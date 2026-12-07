@@ -17,5 +17,8 @@ if not card.is_file():
     print("cards copy: the cards' repository is not next to this one, nothing to compare")
 else:
     same = copy.read_bytes().replace(b"\r\n", b"\n") == card.read_bytes().replace(b"\r\n", b"\n")
-    assert same, "frontend/ps-export-bridge-card.js differs from ../lovelace-ps-export-bridge-card/ps-export-bridge-card.js: run python tools/sync_cards.py"
+    assert same, (
+        "frontend/ps-export-bridge-card.js differs from ../lovelace-ps-export-bridge-card/ps-export-bridge-card.js: "
+        "run python tools/sync_cards.py"
+    )
     print("cards copy: ok")

@@ -1,5 +1,7 @@
-"""Set up a console: Home Assistant finds it by itself (zeroconf, the payload announces _ps-bridge._tcp), or the user types
-its address; either way the six-digit code from the payload's web page pairs it, and the payload hands over the token."""
+"""Set up a console: Home Assistant finds it by itself (zeroconf, the payload announces _ps-bridge._tcp), or the user
+types
+its address; either way the six-digit code from the payload's web page pairs it, and the payload hands over the
+token."""
 
 from __future__ import annotations
 
@@ -8,16 +10,15 @@ from typing import Any
 
 import aiohttp
 import voluptuous as vol
-
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
+from .account import borrowed_npsso
 from .const import CONF_CONSOLE_ID, CONF_CREDENTIAL, CONF_DIRECT, CONF_NPSSO, CONF_TOKEN, DEFAULT_PORT, DOMAIN, WEB_PORT
 from .psn import PsnClient, PsnError, npsso_valid
-from .account import borrowed_npsso
 from .remoteplay import RegisterError, register
 from .titles import wake_credential
 
@@ -38,8 +39,9 @@ async def pair(hass, host: str, code: str) -> dict[str, Any]:
     """Trades the code for {"token", "port", "console_id"} (the payload's /api/pair)."""
     session = async_get_clientsession(hass)
     try:
-        async with session.post(f"http://{host}:{WEB_PORT}/api/pair", json={"code": code.strip()},
-                                timeout=aiohttp.ClientTimeout(total=10)) as answer:
+        async with session.post(
+            f"http://{host}:{WEB_PORT}/api/pair", json={"code": code.strip()}, timeout=aiohttp.ClientTimeout(total=10)
+        ) as answer:
             data = await answer.json(content_type=None)
             if answer.status == 404:
                 raise PairError("too_old")
@@ -85,8 +87,12 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self._create(self._host, user_input[CONF_CODE])
             except PairError as err:
                 errors["base" if err.reason == "cannot_connect" else CONF_CODE] = err.reason
-        return self.async_show_form(step_id="code", data_schema=vol.Schema({vol.Required(CONF_CODE): str}),
-                                    errors=errors, description_placeholders={"host": self._host or "", "model": self._model})
+        return self.async_show_form(
+            step_id="code",
+            data_schema=vol.Schema({vol.Required(CONF_CODE): str}),
+            errors=errors,
+            description_placeholders={"host": self._host or "", "model": self._model},
+        )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """The payload refused the token (installed anew, or a new web page password): pair again with a code."""
@@ -105,9 +111,14 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
                 if data.get("console_id") and entry.unique_id and data["console_id"] != entry.unique_id:
                     return self.async_abort(reason="wrong_console")
                 return self.async_update_reload_and_abort(
-                    entry, data_updates={CONF_TOKEN: data["token"], CONF_PORT: int(data.get("port") or DEFAULT_PORT)})
-        return self.async_show_form(step_id="reauth_confirm", data_schema=vol.Schema({vol.Required(CONF_CODE): str}),
-                                    errors=errors, description_placeholders={"host": entry.data[CONF_HOST]})
+                    entry, data_updates={CONF_TOKEN: data["token"], CONF_PORT: int(data.get("port") or DEFAULT_PORT)}
+                )
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema({vol.Required(CONF_CODE): str}),
+            errors=errors,
+            description_placeholders={"host": entry.data[CONF_HOST]},
+        )
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """By hand: the address and the code."""
@@ -117,8 +128,9 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self._create(user_input[CONF_HOST].strip(), user_input[CONF_CODE])
             except PairError as err:
                 errors["base" if err.reason == "cannot_connect" else CONF_CODE] = err.reason
-        schema = vol.Schema({vol.Required(CONF_HOST, default=(user_input or {}).get(CONF_HOST, "")): str,
-                             vol.Required(CONF_CODE): str})
+        schema = vol.Schema(
+            {vol.Required(CONF_HOST, default=(user_input or {}).get(CONF_HOST, "")): str, vol.Required(CONF_CODE): str}
+        )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
     async def _create(self, host: str | None, code: str) -> ConfigFlowResult:
@@ -130,8 +142,13 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured(updates={CONF_HOST: host, CONF_PORT: port, CONF_TOKEN: data["token"]})
         return self.async_create_entry(
             title=f"PS5 {host}",
-            data={CONF_HOST: host, CONF_PORT: port, CONF_TOKEN: data["token"],
-                  CONF_CONSOLE_ID: console_id, CONF_DIRECT: True},
+            data={
+                CONF_HOST: host,
+                CONF_PORT: port,
+                CONF_TOKEN: data["token"],
+                CONF_CONSOLE_ID: console_id,
+                CONF_DIRECT: True,
+            },
         )
 
 
@@ -144,8 +161,11 @@ class Ps5OptionsFlow(OptionsFlowWithReload):
         """The one step: the NPSSO is checked by signing in, the PIN by pairing, before anything is kept."""
         errors: dict[str, str] = {}
         # Home Assistant keeps addresses out of translated texts: the two links come in as placeholders.
-        placeholders = {"error": "", "psn_url": "https://www.playstation.com",
-                        "ssocookie_url": "https://ca.account.sony.com/api/v1/ssocookie"}
+        placeholders = {
+            "error": "",
+            "psn_url": "https://www.playstation.com",
+            "ssocookie_url": "https://ca.account.sony.com/api/v1/ssocookie",
+        }
         options = self.config_entry.options
         if user_input is not None:
             npsso = (user_input.get(CONF_NPSSO) or "").strip()
@@ -175,8 +195,13 @@ class Ps5OptionsFlow(OptionsFlowWithReload):
                 # copy of its own, which would go stale when that integration signs in anew.
                 if npsso and npsso == borrowed_npsso(self.hass) and npsso != options.get(CONF_NPSSO):
                     npsso = ""
-                return self.async_create_entry(data={CONF_DIRECT: user_input.get(CONF_DIRECT, True), CONF_NPSSO: npsso,
-                                                     CONF_CREDENTIAL: credential})
+                return self.async_create_entry(
+                    data={
+                        CONF_DIRECT: user_input.get(CONF_DIRECT, True),
+                        CONF_NPSSO: npsso,
+                        CONF_CREDENTIAL: credential,
+                    }
+                )
         direct = options.get(CONF_DIRECT, self.config_entry.data.get(CONF_DIRECT, True))
         npsso_default = options.get(CONF_NPSSO) or borrowed_npsso(self.hass) or ""
         schema = vol.Schema(
@@ -187,7 +212,9 @@ class Ps5OptionsFlow(OptionsFlowWithReload):
                 vol.Optional(CONF_CREDENTIAL, default=options.get(CONF_CREDENTIAL, "")): str,
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors, description_placeholders=placeholders)
+        return self.async_show_form(
+            step_id="init", data_schema=schema, errors=errors, description_placeholders=placeholders
+        )
 
     async def _pair(self, pin: str, client: PsnClient | None) -> str:
         """Pairs with the PIN and returns the wake credential. The account's number, which Remote Play wants, comes

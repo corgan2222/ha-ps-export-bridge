@@ -30,3 +30,4 @@ PS Export Bridge payload (repository `ps-export-bridge`). Until 0.7.0 the domain
 | Flow tests | `pip install -r requirements_test.txt`, then `pytest -q` |
 | Syntax | `python -m py_compile custom_components/ps_export_bridge/*.py` |
 | Cards | `python tools/sync_cards.py` |
+| Lint | `pip install -r requirements_lint.txt`, then `ruff check .`, `ruff format --check .` and `yamllint --strict blueprints .github` |

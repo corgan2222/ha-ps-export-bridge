@@ -42,7 +42,8 @@ class Ps5Entity(CoordinatorEntity):
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{PREFIX}_{key}"
         self._attr_name = name
-        # sensor.ps_export_bridge_temperature and so on: the names MQTT gives, with the integration's own prefix, so both
+        # sensor.ps_export_bridge_temperature and so on: the names MQTT gives, with the integration's own prefix, so
+        # both
         # can run side by side and the cards find them through the device.
         self.entity_id = f"{domain}.{prefix_of(entry)}_{key}"
         self._attr_device_info = device_info(entry, entry.data["host"], entry.runtime_data.coordinator)

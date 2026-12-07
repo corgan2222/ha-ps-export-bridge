@@ -41,10 +41,10 @@ def pixel(x, y):
     # path M18 40 L32 20 L46 40, stroke 6, round caps and joins
     chevron = min(segment(x, y, 18 * U, 40 * U, 32 * U, 20 * U), segment(x, y, 32 * U, 20 * U, 46 * U, 40 * U)) - 3 * U
     if chevron < 0:
-        return gradient(x, y, 18 * U, 20 * U, 46 * U, 40 * U) + (255,)
+        return (*gradient(x, y, 18 * U, 20 * U, 46 * U, 40 * U), 255)
     if math.hypot(x - 32 * U, y - 44 * U) < 4 * U:
-        return gradient(x, y, 28 * U, 40 * U, 36 * U, 48 * U) + (255,)
-    return DARK + (255,)
+        return (*gradient(x, y, 28 * U, 40 * U, 36 * U, 48 * U), 255)
+    return (*DARK, 255)
 
 
 def render(size, samples=4):
@@ -56,7 +56,10 @@ def render(size, samples=4):
             for sy in range(samples):
                 for sx in range(samples):
                     r, g, b, a = pixel((px + (sx + 0.5) / samples) / size, (py + (sy + 0.5) / samples) / size)
-                    acc[0] += r * a; acc[1] += g * a; acc[2] += b * a; acc[3] += a
+                    acc[0] += r * a
+                    acc[1] += g * a
+                    acc[2] += b * a
+                    acc[3] += a
             a = acc[3] / (samples * samples)
             row += bytes([round(acc[i] / acc[3]) if acc[3] else 0 for i in range(3)] + [round(a)])
         rows.append(bytes(row))
@@ -66,8 +69,13 @@ def render(size, samples=4):
 def png(size, raw):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) +
-            chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
 
 
 if __name__ == "__main__":

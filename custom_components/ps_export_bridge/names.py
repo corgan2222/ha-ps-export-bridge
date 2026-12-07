@@ -24,8 +24,10 @@ def choose_prefixes(entries: list[tuple[str, str | None, str]]) -> dict[str, str
             new = BASE
         else:
             source = "".join(c for c in (console_id or entry_id).lower() if c.isalnum()) or entry_id.lower()
-            new = next((f"{BASE}_{source[-n:]}" for n in range(4, len(source) + 1) if f"{BASE}_{source[-n:]}" not in taken),
-                       f"{BASE}_{entry_id.lower()}")
+            new = next(
+                (f"{BASE}_{source[-n:]}" for n in range(4, len(source) + 1) if f"{BASE}_{source[-n:]}" not in taken),
+                f"{BASE}_{entry_id.lower()}",
+            )
         taken.add(new)
         chosen[entry_id] = new
     return chosen
@@ -33,7 +35,8 @@ def choose_prefixes(entries: list[tuple[str, str | None, str]]) -> dict[str, str
 
 def own_names(value: Any, prefix: str) -> Any:
     """The payload names entities in its answers as MQTT makes them (image.ps5_game_ppsa38500); the integration's carry
-    this console's prefix (image.ps_export_bridge_game_ppsa38500), so a card following such a name stays with this console."""
+    this console's prefix (image.ps_export_bridge_game_ppsa38500), so a card following such a name stays with this
+    console."""
     if isinstance(value, dict):
         return {k: own_names(v, prefix) for k, v in value.items()}
     if isinstance(value, list):

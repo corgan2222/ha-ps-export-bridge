@@ -17,12 +17,14 @@ KNOWN = {"game_select", "notify", "power_off", "rest", "start_game"}
 source = ROOT.parent / "ps-export-bridge" / "src" / "discovery.c"
 if source.is_file():
     in_source = set(re.findall(r'ACTION\("([a-z_]+)"\)', source.read_text(encoding="utf-8")))
-    assert in_source == KNOWN, f"PS Export Bridge's commands changed: {sorted(in_source)}; update KNOWN and the integration"
+    assert in_source == KNOWN, (
+        f"PS Export Bridge's commands changed: {sorted(in_source)}; update KNOWN and the integration"
+    )
 
 button = (COMPONENT / "button.py").read_text(encoding="utf-8")
-# The buttons' commands, read from their table BUTTONS = (("rest", ...), ...): a typo there is a command PS Export Bridge
-# does not know.
-table = re.search(r"^BUTTONS = (.+)$", button, re.M)
+# The buttons' commands, read from their table BUTTONS = (("rest", ...), ...): a typo there is a command PS Export
+# Bridge does not know. The table spans several lines.
+table = re.search(r"^BUTTONS = \((.+?)^\)", button, re.M | re.S)
 assert table, "BUTTONS not found in button.py"
 buttons = set(re.findall(r'\(\s*"([a-z_]+)"\s*,', table.group(1)))
 assert buttons, "no command in BUTTONS"
@@ -34,5 +36,7 @@ for py in COMPONENT.glob("*.py"):
 # The buttons' actions take only the payload "PRESS", as MQTT's buttons send it.
 assert '"/api/command/{self._action}", "PRESS")' in button, "button.py must post the payload PRESS"
 unknown = sent - KNOWN
-assert not unknown, f"the integration sends commands PS Export Bridge does not know: {sorted(unknown)}; known: {sorted(KNOWN)}"
+assert not unknown, (
+    f"the integration sends commands PS Export Bridge does not know: {sorted(unknown)}; known: {sorted(KNOWN)}"
+)
 print(f"commands: ok ({', '.join(sorted(sent))})")

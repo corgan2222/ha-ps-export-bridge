@@ -19,11 +19,10 @@ from pathlib import Path
 
 import aiohttp
 import voluptuous as vol
-
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -34,11 +33,19 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .account import AccountCoordinator, borrowed_npsso, hand_to_console
+from .cloud import Cloud, start_title
 from .console import Console
 from .const import CONF_CONSOLE_ID, CONF_DIRECT, CONF_NPSSO, CONF_PREFIX, CONF_TOKEN, DOMAIN, WEB_PORT
-from .coordinator import (TOKENS, CapturesCoordinator, EventsCoordinator, ExtrasCoordinator, GamesCoordinator,
-                          Ps5Coordinator, get_json, headers)
-from .cloud import Cloud, start_title
+from .coordinator import (
+    TOKENS,
+    CapturesCoordinator,
+    EventsCoordinator,
+    ExtrasCoordinator,
+    GamesCoordinator,
+    Ps5Coordinator,
+    get_json,
+    headers,
+)
 from .names import choose_prefixes
 from .views import MediaProxyView, RelayView
 
@@ -48,8 +55,16 @@ CARDS_URL = "/ps_export_bridge/ps-export-bridge-card.js"
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.IMAGE, Platform.BUTTON, Platform.NOTIFY,
-             Platform.SELECT, Platform.EVENT, Platform.MEDIA_PLAYER]
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.IMAGE,
+    Platform.BUTTON,
+    Platform.NOTIFY,
+    Platform.SELECT,
+    Platform.EVENT,
+    Platform.MEDIA_PLAYER,
+]
 
 
 @dataclass
@@ -119,13 +134,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
         account = AccountCoordinator(hass, entry, host, npsso)
         await account.async_refresh()
     elif borrowed := borrowed_npsso(hass):
-        # Over MQTT the payload sends the account itself, once it has one: hand it the PlayStation Network integration's.
+        # Over MQTT the payload sends the account itself, once it has one: hand it the PlayStation Network
+        # integration's.
         # ponytail: looked at once at setup; a PSN integration that loads later is picked up at the next reload.
-        entry.async_create_background_task(hass, hand_to_console(hass, host, borrowed), f"{DOMAIN} hand over the account")
+        entry.async_create_background_task(
+            hass, hand_to_console(hass, host, borrowed), f"{DOMAIN} hand over the account"
+        )
     entry.runtime_data = Ps5Data(console, coordinator, extras, games, account, captures, events, Cloud(hass, entry))
-    # Tell the payload where the relay is, now and every two minutes: the payload forgets it when it starts again, and its web
+    # Tell the payload where the relay is, now and every two minutes: the payload forgets it when it starts again, and
+    # its web
     # page shows Home Assistant as connected while it knows the relay.
     await _offer_relay(hass, entry)
+
     async def offer_again(_now) -> None:
         # A coroutine function: Home Assistant runs it in its loop. A plain lambda would run in a worker thread,
         # where creating the task fails without a word.
@@ -137,13 +157,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
 
 
 def _keep_prefix(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
-    """Gives the entry the start of its entity IDs once: ps_export_bridge for the first console, ps_export_bridge_<end of its ID> for
+    """Gives the entry the start of its entity IDs once: ps_export_bridge for the first console, ps_export_bridge_<end
+    of its ID> for
     each further one. Chosen without waiting on anything, so two consoles setting up at once cannot both take it."""
     if entry.data.get(CONF_PREFIX):
         return
-    entries = sorted(hass.config_entries.async_entries(DOMAIN), key=lambda e: (getattr(e, "created_at", None) is None,
-                                                                              getattr(e, "created_at", None) or 0, e.entry_id))
-    chosen = choose_prefixes([(e.entry_id, e.data.get(CONF_PREFIX), e.data.get(CONF_CONSOLE_ID) or "") for e in entries])
+    entries = sorted(
+        hass.config_entries.async_entries(DOMAIN),
+        key=lambda e: (getattr(e, "created_at", None) is None, getattr(e, "created_at", None) or 0, e.entry_id),
+    )
+    chosen = choose_prefixes(
+        [(e.entry_id, e.data.get(CONF_PREFIX), e.data.get(CONF_CONSOLE_ID) or "") for e in entries]
+    )
     hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_PREFIX: chosen[entry.entry_id]})
 
 
@@ -166,8 +191,10 @@ async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry, withdraw: boo
     host = entry.data[CONF_HOST]
     try:
         async with async_get_clientsession(hass).put(
-            f"http://{host}:{WEB_PORT}/api/psn/relay", json={"url": url},
-            headers=headers(host), timeout=aiohttp.ClientTimeout(total=8),
+            f"http://{host}:{WEB_PORT}/api/psn/relay",
+            json={"url": url},
+            headers=headers(host),
+            timeout=aiohttp.ClientTimeout(total=8),
         ) as answer:
             if answer.status != 200:
                 _LOGGER.debug("The payload at %s did not take the relay: %s", host, answer.status)
@@ -176,7 +203,8 @@ async def _offer_relay(hass: HomeAssistant, entry: Ps5ConfigEntry, withdraw: boo
 
 
 async def _serve_cards(hass: HomeAssistant) -> None:
-    """The payload's dashboard cards, loaded on every page: no resource to add by hand. A copy added by hand as well does
+    """The payload's dashboard cards, loaded on every page: no resource to add by hand. A copy added by hand as well
+    does
     no harm, the cards define their elements only once."""
     if not CARDS.is_file():
         return
@@ -199,7 +227,9 @@ def _register_actions(hass: HomeAssistant) -> None:
         return {"title_id": title_id}
 
     hass.services.async_register(
-        DOMAIN, "start_game", start_game,
+        DOMAIN,
+        "start_game",
+        start_game,
         schema=vol.Schema({vol.Required("title"): cv.string, vol.Optional("console"): cv.string}),
         supports_response=SupportsResponse.OPTIONAL,
     )

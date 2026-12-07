@@ -1,7 +1,8 @@
 """Remote Play registration with a PS5: the PIN from Settings > System > Remote Play > Link Device gives the
 RegistKey, from which the DDP wake-up credential is made (titles.wake_credential).
 
-Ported from pyremoteplay's register.py and crypt.py (github.com/ktnrg45/pyremoteplay, GPL-3.0, like the PS Export Bridge payload),
+Ported from pyremoteplay's register.py and crypt.py (github.com/ktnrg45/pyremoteplay, GPL-3.0, like the PS Export
+Bridge payload),
 reduced to the PS5 and to what the registration uses: the 16 bytes each of Sony's two key tables that the key
 derivation reads, the HMAC key for the IV, AES-128-CFB. Plain Python plus `cryptography`; tested without a console in
 tests/test_remoteplay.py.
@@ -70,9 +71,11 @@ def request(account_id: int | str, pin: int, nonce: bytes) -> tuple[bytes, bytes
     body = FILLER[0:199] + k1[8:] + FILLER[207:401] + k1[0:8] + FILLER[409:]
     secret = f"Client-Type: {CLIENT_TYPE}\r\nNp-AccountId: {psn_id(account_id)}\r\n".encode()
     body += _cfb(k0, nonce, secret, encrypt=True)
-    head = ("POST /sie/ps5/rp/sess/rgst HTTP/1.1\r\n HTTP/1.1\r\nHOST: 10.0.2.15\r\n"
-            "User-Agent: remoteplay Windows\r\nConnection: close\r\n"
-            f"Content-Length: {len(body)}\r\nRP-Version: 1.0\r\n\r\n").encode()
+    head = (
+        "POST /sie/ps5/rp/sess/rgst HTTP/1.1\r\n HTTP/1.1\r\nHOST: 10.0.2.15\r\n"
+        "User-Agent: remoteplay Windows\r\nConnection: close\r\n"
+        f"Content-Length: {len(body)}\r\nRP-Version: 1.0\r\n\r\n"
+    ).encode()
     return head + body, k0
 
 

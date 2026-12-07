@@ -1,4 +1,5 @@
-"""What Home Assistant does for the console when the payload cannot: wake it through Sony's cloud, start a game that way,
+"""What Home Assistant does for the console when the payload cannot: wake it through Sony's cloud, start a game that
+way,
 and ask the console itself whether it is on or resting (DDP).
 
 The cloud commands are the PlayStation App's (POST .../cloudAssistedNavigation/v2/users/me/commands); they need the
@@ -12,7 +13,6 @@ from __future__ import annotations
 import asyncio
 
 import aiohttp
-
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
@@ -42,8 +42,10 @@ class Cloud:
     async def _ready(self) -> tuple[PsnClient, str]:
         npsso = self._npsso()
         if not npsso:
-            raise HomeAssistantError("Waking needs the PlayStation Network sign-in: set up Home Assistant's "
-                                     "PlayStation Network integration, or enter an NPSSO in this integration's options.")
+            raise HomeAssistantError(
+                "Waking needs the PlayStation Network sign-in: set up Home Assistant's "
+                "PlayStation Network integration, or enter an NPSSO in this integration's options."
+            )
         if self._client is None or self._client.npsso != npsso:
             self._client, self._duid = PsnClient(self.hass, npsso), None
         if not self._duid:
@@ -85,12 +87,13 @@ async def wake(hass: HomeAssistant, entry) -> None:
     try:
         await entry.runtime_data.cloud.command("enterWorkingMode")
     except HomeAssistantError as err:
-        raise HomeAssistantError(f"{err} Waking over the LAN needs the console's Remote Play credential in this integration's "
-                                 "options.") from err
+        raise HomeAssistantError(
+            f"{err} Waking over the LAN needs the console's Remote Play credential in this integration's options."
+        ) from err
 
 
 async def ddp_state(host: str, timeout: float = 2.0) -> str | None:
-    """"on", "standby" or None (no answer: off, or not on the network)."""
+    """ "on", "standby" or None (no answer: off, or not on the network)."""
     loop = asyncio.get_running_loop()
     answer: asyncio.Future[bytes] = loop.create_future()
 
@@ -122,7 +125,9 @@ async def start_title(hass: HomeAssistant, entry, wanted: str) -> str:
     title_id = title["id"] if title else wanted.strip().upper()
     if title:
         try:
-            await post(hass, entry.data["host"], "/api/command/game_select", f"{title.get('name') or title_id} ({title_id})")
+            await post(
+                hass, entry.data["host"], "/api/command/game_select", f"{title.get('name') or title_id} ({title_id})"
+            )
             await post(hass, entry.data["host"], "/api/command/start_game", "PRESS")
             return title_id
         except (ConsoleError, aiohttp.ClientError, TimeoutError):

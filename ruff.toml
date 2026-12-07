@@ -1,0 +1,13 @@
+line-length = 120
+target-version = "py313"
+extend-exclude = ["custom_components/ps_export_bridge/frontend"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
+# The timeout parameters of the async helpers are passed on to aiohttp, which enforces them; asyncio.timeout()
+# would not replace them.
+ignore = ["ASYNC109"]
+
+[lint.per-file-ignores]
+# Home Assistant's entity classes declare _attr_* lists as plain class attributes.
+"custom_components/ps_export_bridge/event.py" = ["RUF012"]

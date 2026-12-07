@@ -1,4 +1,5 @@
-"""Whether a game runs, for the direct way (binary_sensor.ps_export_bridge_game_running, like binary_sensor.ps5_game_running over MQTT)."""
+"""Whether a game runs, for the direct way (binary_sensor.ps_export_bridge_game_running, like
+binary_sensor.ps5_game_running over MQTT)."""
 
 from __future__ import annotations
 

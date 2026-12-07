@@ -12,7 +12,11 @@ from .console import ConsoleError
 from .coordinator import post
 from .entity import Ps5Entity
 
-BUTTONS = (("rest", "Rest mode", "mdi:power-sleep"), ("power_off", "Power off", "mdi:power"), ("start_game", "Start game", "mdi:play"))
+BUTTONS = (
+    ("rest", "Rest mode", "mdi:power-sleep"),
+    ("power_off", "Power off", "mdi:power"),
+    ("start_game", "Start game", "mdi:play"),
+)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCallback) -> None:

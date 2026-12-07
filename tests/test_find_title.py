@@ -1,6 +1,6 @@
 """How the integration finds a game by name or title ID (custom_components/ps_export_bridge/titles.py).
 
-    python tests/test_find_title.py
+python tests/test_find_title.py
 """
 
 import importlib.util
@@ -11,8 +11,11 @@ spec = importlib.util.spec_from_file_location("titles", path)
 titles = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(titles)
 
-LIST = [{"id": "PPSA38500", "name": "Grand Theft Auto VI"}, {"id": "PPSA01603", "name": "Hogwarts Legacy"},
-        {"id": "CUSA09216", "name": "Die Sims™ 4"}]
+LIST = [
+    {"id": "PPSA38500", "name": "Grand Theft Auto VI"},
+    {"id": "PPSA01603", "name": "Hogwarts Legacy"},
+    {"id": "CUSA09216", "name": "Die Sims™ 4"},
+]
 find = titles.find_title
 assert find(LIST, "ppsa01603")["name"] == "Hogwarts Legacy", "by title ID, any case"
 assert find(LIST, "grand theft  auto vi")["id"] == "PPSA38500", "by full name, case and spaces ignored"
