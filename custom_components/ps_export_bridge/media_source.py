@@ -48,7 +48,7 @@ class Ps5MediaSource(MediaSource):
     def _entry(self, entry_id: str):
         entry = self.hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN or not getattr(entry, "runtime_data", None):
-            raise BrowseError("unknown console")
+            raise BrowseError("unknown PS5")
         return entry
 
     def _game(self, title_id: str, names: dict | None = None) -> tuple[str, str | None]:
@@ -74,7 +74,7 @@ class Ps5MediaSource(MediaSource):
             raise Unresolvable("not a file")
         entry_id, _, path = parts
         if self.hass.config_entries.async_get_entry(entry_id) is None:
-            raise Unresolvable("unknown console")
+            raise Unresolvable("unknown PS5")
         mime = (
             "image/jpeg"
             if path.lower().endswith((".jpg", ".jpeg"))
@@ -130,7 +130,7 @@ class Ps5MediaSource(MediaSource):
         try:
             return await console.items()
         except ConsoleAuthError as err:
-            raise BrowseError("The console refused the token: copy it again from the payload's web page.") from err
+            raise BrowseError("The PS5 refused the token: copy it again from the payload's web page.") from err
         except ConsoleError as err:
             raise BrowseError("The PS5 is off or the payload does not run on it.") from err
 

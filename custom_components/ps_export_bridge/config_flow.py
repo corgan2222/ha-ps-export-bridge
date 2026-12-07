@@ -232,5 +232,5 @@ class Ps5OptionsFlow(OptionsFlowWithReload):
         key = fields.get("PS5-RegistKey") or ""
         credential = wake_credential(key) if len(key) == 16 else None
         if not credential:
-            raise RegisterError("the console answered without a RegistKey")
+            raise RegisterError("the PS5 answered without a RegistKey")
         return credential

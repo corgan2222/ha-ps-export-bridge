@@ -25,7 +25,7 @@ Live values, games, trophies, screenshots and videos, a media player, and waking
 ## ✨ What it does
 
 The integration talks to the [PS Export Bridge](https://github.com/corgan2222/ps-export-bridge) payload on the
-console and turns what it measures into Home Assistant entities, on a device called "PS5".
+PS5 and turns what it measures into Home Assistant entities, on a device called "PS5".
 
 - 🌡️ **Live values**: temperatures, power, fan, CPU load, GPU clock, frame rate, free space.
 - 🎮 **Games and play time**: what runs, for how long, one entity per game.
@@ -38,7 +38,7 @@ console and turns what it measures into Home Assistant entities, on a device cal
 ## 📟 The device
 
 Everything sits on one device: the media player with the running game, the game to start, rest mode and power off,
-and below them every sensor. The activity shows what the console did.
+and below them every sensor. The activity shows what the PS5 did.
 
 <table>
   <tr>
@@ -49,7 +49,7 @@ and below them every sensor. The activity shows what the console did.
 
 ## 📸 Screenshots and videos
 
-The console's captures show up in Home Assistant's media browser under "PS5", sorted by game, each game with its
+The PS5's captures show up in Home Assistant's media browser under "PS5", sorted by game, each game with its
 icon and the number of files. A click plays a video or opens a screenshot; nothing is copied to Home Assistant.
 
 <table>
@@ -83,7 +83,7 @@ Both at once works too: the entities then exist twice, under both names.
 You need Home Assistant 2026.3 or newer and [HACS](https://hacs.xyz/).
 
 **0. The payload on the PS5.** The [PS Export Bridge payload](https://github.com/corgan2222/ps-export-bridge) 0.48.0 or
-newer must run on the console. With [Payload Manager NG](https://github.com/corgan2222/ps5-payload-manager): *Get
+newer must run on the PS5. With [Payload Manager NG](https://github.com/corgan2222/ps5-payload-manager): *Get
 Payloads*, search for **ps-export-bridge**, install and start it. Or send `ps5-export-bridge.elf` from the
 [latest release](https://github.com/corgan2222/ps-export-bridge/releases/latest) to your ELF loader.
 
@@ -95,12 +95,12 @@ Or by hand: in HACS add `https://github.com/corgan2222/ha-ps-export-bridge` as a
 Integration). Without HACS copy `custom_components/ps_export_bridge` from the
 [latest release](https://github.com/corgan2222/ha-ps-export-bridge/releases/latest) into `config/custom_components`.
 
-**2. Add the console.** Home Assistant finds the PS5 by itself: *Settings → Devices & services*, "Discovered",
-**Add**. Not there? Add it by hand and type the console's address:
+**2. Add the PS5.** Home Assistant finds the PS5 by itself: *Settings → Devices & services*, "Discovered",
+**Add**. Not there? Add it by hand and type the PS5's address:
 
 <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=ps_export_bridge"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add integration" /></a>
 
-**3. Pair.** Open the payload's web page (`http://<console-ip>:9161`), choose **PS Export Bridge integration** under
+**3. Pair.** Open the payload's web page (`http://<ps5-ip>:9161`), choose **PS Export Bridge integration** under
 "Connect to Home Assistant" and press **Show a code**. Type the six digits into Home Assistant. The code works once,
 for five minutes.
 
@@ -129,7 +129,7 @@ Pick them in the "Add card" dialog, search for "PS Export Bridge" and choose the
   </tr>
 </table>
 
-**Header**: the console and the PlayStation Network account.
+**Header**: the PS5 and the PlayStation Network account.
 
 <p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/card-header.png?v=0.7.0-20261207" width="800" alt="Header card" /></p>
 
@@ -141,7 +141,7 @@ Pick them in the "Add card" dialog, search for "PS Export Bridge" and choose the
 
 <p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/card-trophy-list.png?v=0.7.0-20261207" width="900" alt="The trophies of a game" /></p>
 
-**Trophy history**: the latest trophies, also while the console is off.
+**Trophy history**: the latest trophies, also while the PS5 is off.
 
 <p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/card-trophy-history.png?v=0.7.0-20261207" width="480" alt="Trophy history card" /></p>
 
@@ -160,7 +160,7 @@ All cards and their options are in the [cards' README](https://github.com/corgan
 
 ### Blueprints
 
-`blueprints/automation/ps-export-bridge/` holds four blueprints. They take the console's entities from this
+`blueprints/automation/ps-export-bridge/` holds four blueprints. They take the PS5's entities from this
 integration and from MQTT.
 
 | Blueprint | What it does | Needs |
@@ -232,7 +232,7 @@ actions:
       message: "{{ states('sensor.ps_export_bridge_last_trophy') }} in {{ states('sensor.ps_export_bridge_game') }}"
 ```
 
-Wake the console and start a game in the evening:
+Wake the PS5 and start a game in the evening:
 
 ```yaml
 triggers:
@@ -249,7 +249,7 @@ actions:
       title: "Grand Theft Auto VI"
 ```
 
-Rest mode when the console has been idle for half an hour:
+Rest mode when the PS5 has been idle for half an hour:
 
 ```yaml
 triggers:
@@ -274,13 +274,13 @@ actions:
 | PlayStation Network account: level, trophies, PS Plus, online, friends online, unread chats | sensor |
 | Game art, Latest screenshot, Captures (how many screenshots and videos) | image, sensor |
 | Free space on the internal, extended and USB storage, Uptime, IP address | sensor |
-| Console (`media_player.ps_export_bridge_console`) | media_player |
+| PS5 (`media_player.ps_export_bridge_console`) | media_player |
 | Game to start, Start game, Rest mode, Power off | select, button |
 | Notification on the TV | notify |
 | Trophy, Download, Game started or stopped, Storage job, PlayStation Network | event |
 
 **Action** `ps_export_bridge.start_game`: starts a game or app by its name, a part of it or its title ID. With
-several consoles, the optional field `console` names the one to use by its address; with one console it can be left
+several PS5s, the optional field `console` names the one to use by its address; with one PS5 it can be left
 out.
 
 ```yaml
@@ -292,12 +292,12 @@ data:
 
 ## 🏆 PlayStation Network
 
-The payload combines the console's trophies with your account's. The integration helps in three ways:
+The payload combines the PS5's trophies with your account's. The integration helps in three ways:
 
 - **Sign-in taken over.** With Home Assistant's own PlayStation Network integration set up, its sign-in is handed to
   the payload. Nothing to enter.
-- **A console that cannot reach Sony.** With PlayStation Network blocked on the console, the payload sends its requests
-  through Home Assistant, which passes them on to Sony's servers and nowhere else. The combining stays on the console.
+- **A PS5 that cannot reach Sony.** With PlayStation Network blocked on the PS5, the payload sends its requests
+  through Home Assistant, which passes them on to Sony's servers and nowhere else. The combining stays on the PS5.
 - **An NPSSO of your own**, in the integration's options, when neither of the two has the account.
 
 ## 🌙 Waking the PS5
@@ -309,7 +309,7 @@ Remote Play device:
 2. In Home Assistant: the integration's **Configure**, type the digits into "PIN from Link Device", submit.
 3. Turn `media_player.ps_export_bridge_console` on, or use it in an automation.
 
-Also turn on "Stay Connected to the Internet" and "Enable Turning On PS5 from Network" in the console's power saving
+Also turn on "Stay Connected to the Internet" and "Enable Turning On PS5 from Network" in the PS5's power saving
 settings. The media player's attribute `power_state` tells `on`, `rest_mode` and `off` apart.
 
 ## 🗑️ Removing
@@ -321,10 +321,10 @@ settings. The media player's attribute `power_state` tells `on`, `rest_mode` and
 
 ## 🔒 Security
 
-- The integration and the console talk inside your home network, unencrypted, as is usual there.
+- The integration and the PS5 talk inside your home network, unencrypted, as is usual there.
 - Pairing gives the integration a token; screenshots and videos are fetched with it and passed through Home
-  Assistant, so the console's address never reaches a browser.
-- The relay to Sony takes requests from your console only (its token) and passes them to Sony's servers only.
+  Assistant, so the PS5's address never reaches a browser.
+- The relay to Sony takes requests from your PS5 only (its token) and passes them to Sony's servers only.
 - The NPSSO and the Remote Play credential work like passwords. They stay in the integration's settings.
 
 ## 🧰 For developers
@@ -332,7 +332,7 @@ settings. The media player's attribute `power_state` tells `on`, `rest_mode` and
 ```sh
 python tests/test_command_names.py   # the commands sent are ones the payload knows
 python tests/test_find_title.py      # finding a game by name, the wake credential
-python tests/test_names.py           # the entity IDs of several consoles
+python tests/test_names.py           # the entity IDs of several PS5s
 python tests/test_remoteplay.py      # the Remote Play registration, byte for byte (needs `cryptography`)
 python tests/test_cards_copy.py      # the cards brought along match their repository
 python tools/sync_cards.py           # copies the cards from ../lovelace-ps-export-bridge-card
@@ -344,7 +344,7 @@ The config flow tests run with pytest: `pip install -r requirements_test.txt`, t
 
 | Project | What it is |
 |---|---|
-| [ps-export-bridge](https://github.com/corgan2222/ps-export-bridge) | The payload on the console, with its web page |
+| [ps-export-bridge](https://github.com/corgan2222/ps-export-bridge) | The payload on the PS5, with its web page |
 | **ha-ps-export-bridge** (this one) | The Home Assistant integration |
 | [lovelace-ps-export-bridge-card](https://github.com/corgan2222/lovelace-ps-export-bridge-card) | The dashboard cards for both ways |
 

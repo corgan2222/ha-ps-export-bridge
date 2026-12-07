@@ -54,7 +54,7 @@ class ConsolePlayer(Ps5Entity, MediaPlayerEntity):
         return True  # CoordinatorEntity answers False through a property, which a class attribute does not override
 
     def __init__(self, coordinator, entry) -> None:
-        super().__init__(coordinator, entry, "console", "Console", "media_player")
+        super().__init__(coordinator, entry, "console", "PS5", "media_player")
         self._entry = entry
         self._ddp: str | None = None
 

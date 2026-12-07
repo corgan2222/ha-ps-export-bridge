@@ -1,7 +1,7 @@
 blueprint:
   name: PS5 - start payloads when PS Export Bridge comes up
   description: >-
-    Presses the chosen "Start <payload>" buttons of PS Export Bridge once it reports in after the console
+    Presses the chosen "Start <payload>" buttons of PS Export Bridge once it reports in after the PS5
     started or woke up. A button only sends its payload when that payload does not run yet, so pressing
     it again does no harm.
   domain: automation
@@ -27,7 +27,7 @@ blueprint:
           multiple: true
     wait:
       name: Wait first
-      description: Time for the console to settle after it reported in.
+      description: Time for the PS5 to settle after it reported in.
       default: 20
       selector:
         number:

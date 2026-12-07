@@ -45,13 +45,13 @@ async def get_json(hass: HomeAssistant, host: str, path: str, timeout: float = 1
         ) as answer:
             if answer.status == 401:
                 # The payload has a web page password and refused the token: pairing again gives a new one.
-                raise ConfigEntryAuthFailed(f"{path}: the console refused the token")
+                raise ConfigEntryAuthFailed(f"{path}: the PS5 refused the token")
             if answer.status != 200:
-                raise UpdateFailed(f"{path}: the console answered {answer.status}")
+                raise UpdateFailed(f"{path}: the PS5 answered {answer.status}")
             return await answer.json(content_type=None)
     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
         # The console is off or asleep: the entities go unavailable, as over MQTT.
-        raise UpdateFailed(f"{path}: the console does not answer: {err}") from err
+        raise UpdateFailed(f"{path}: the PS5 does not answer: {err}") from err
 
 
 async def post(hass: HomeAssistant, host: str, path: str, body: str) -> None:
@@ -65,9 +65,9 @@ async def post(hass: HomeAssistant, host: str, path: str, body: str) -> None:
             timeout=aiohttp.ClientTimeout(total=15),
         ) as answer:
             if answer.status != 200:
-                raise ConsoleError(f"{path}: the console answered {answer.status}: {await answer.text()}")
+                raise ConsoleError(f"{path}: the PS5 answered {answer.status}: {await answer.text()}")
     except (aiohttp.ClientError, TimeoutError) as err:
-        raise ConsoleError(f"{path}: the console does not answer: {err}") from err
+        raise ConsoleError(f"{path}: the PS5 does not answer: {err}") from err
 
 
 class Ps5Coordinator(DataUpdateCoordinator[dict[str, Any]]):

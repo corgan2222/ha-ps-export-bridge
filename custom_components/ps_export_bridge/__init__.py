@@ -222,7 +222,7 @@ def _register_actions(hass: HomeAssistant) -> None:
         if wanted:
             entries = [e for e in entries if wanted in (e.entry_id, e.data.get(CONF_HOST), e.title)]
         if len(entries) != 1:
-            raise ServiceValidationError("Name the console (its address) when PS Export Bridge has none or several.")
+            raise ServiceValidationError("Name the PS5 (its address) when PS Export Bridge has none or several.")
         title_id = await start_title(hass, entries[0], call.data["title"])
         return {"title_id": title_id}
 
