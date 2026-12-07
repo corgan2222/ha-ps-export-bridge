@@ -17,8 +17,14 @@ ALLOWED = re.compile(
     r"console_id|console\.py|`[^`]*console[^`]*`|\"console\"|Console\(|/console|console\.log|^\s*console:",
     re.IGNORECASE,
 )
-PATTERNS = ["README*.md", "docs/**/*.md", "**/strings.json", "**/translations/*.json", "**/services.yaml",
-            "blueprints/**/*.yaml"]
+PATTERNS = [
+    "README*.md",
+    "docs/**/*.md",
+    "**/strings.json",
+    "**/translations/*.json",
+    "**/services.yaml",
+    "blueprints/**/*.yaml",
+]
 SKIP_PARTS = {"node_modules", ".git", "third_party", "demo"}
 
 
@@ -45,8 +51,10 @@ def main(paths):
     for p in problems:
         print(p)
     if problems:
-        print(f'\n{len(problems)} line(s) call the PS5 a "console": write "PS5" instead '
-              '("the PS5\'s address", "on the PS5", German "die PS5").')
+        print(
+            f'\n{len(problems)} line(s) call the PS5 a "console": write "PS5" instead '
+            '("the PS5\'s address", "on the PS5", German "die PS5").'
+        )
         return 1
     print("wording: ok")
     return 0
