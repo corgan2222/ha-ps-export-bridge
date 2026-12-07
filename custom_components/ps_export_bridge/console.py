@@ -54,12 +54,12 @@ class Console:
                 f"{self.base}/media/list", headers=self.headers, timeout=aiohttp.ClientTimeout(total=20)
             ) as answer:
                 if answer.status == 401:
-                    raise ConsoleAuthError("the console refused the token")
+                    raise ConsoleAuthError("the PS5 refused the token")
                 if answer.status != 200:
-                    raise ConsoleError(f"the console answered {answer.status}")
+                    raise ConsoleError(f"the PS5 answered {answer.status}")
                 data = await answer.json()
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise ConsoleError(f"the console does not answer: {err}") from err
+            raise ConsoleError(f"the PS5 does not answer: {err}") from err
         self._items = list(data.get("items", []))
         self._read_at = time.monotonic()
         return self._items
