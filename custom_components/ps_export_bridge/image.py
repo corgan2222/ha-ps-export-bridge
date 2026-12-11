@@ -15,6 +15,7 @@ from typing import Any
 import aiohttp
 from homeassistant.components.image import Image, ImageEntity
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -26,6 +27,8 @@ from .coordinator import headers
 from .entity import device_info, prefix_of
 
 HISTORY_SLOTS = 10
+# Answers in a row a game must be missing from the payload's list before its entity goes (one answer a minute).
+GONE_AFTER = 3
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCallback) -> None:
@@ -63,17 +66,42 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
     screenshot = ScreenshotImage(hass, data.captures, entry)
     screenshot._path = (data.captures.data or {}).get("newest_screenshot")
     add([screenshot])
-    games, known = data.games, set()
+    games = data.games
+    registry = er.async_get(hass)
+    start = f"{entry.unique_id or entry.entry_id}_{PREFIX}_game_"
+    known: set[str] = set()
+    missed: dict[str, int] = {}
 
     @callback
-    def _new() -> None:
-        fresh = [key for key in (games.data or {}) if key not in known]
+    def _sync() -> None:
+        """Adds the games that are new in the payload's list and removes those that left it. A game is removed only
+        after it was missing from GONE_AFTER answers in a row that held games, so a PS5 that is off, a payload that
+        just started and a single short answer cost nothing. Without this a removed game stayed as "Game <key>"."""
+        listed = games.data or {}
+        fresh = [key for key in listed if key not in known]
         known.update(fresh)
         if fresh:
             add(GameImage(hass, games, entry, key) for key in fresh)
+        if not games.last_update_success or not listed:
+            return
+        # The registry holds the games of earlier runs too, which no entity of this run stands for.
+        kept = {
+            e.unique_id[len(start) :]: e.entity_id
+            for e in er.async_entries_for_config_entry(registry, entry.entry_id)
+            if e.domain == "image" and e.unique_id.startswith(start)
+        }
+        for key, entity_id in kept.items():
+            if key in listed or key == "art":  # image.<prefix>_game_art is the running game's art, not a game
+                missed.pop(key, None)
+                continue
+            missed[key] = missed.get(key, 0) + 1
+            if missed[key] >= GONE_AFTER:
+                missed.pop(key)
+                known.discard(key)
+                registry.async_remove(entity_id)
 
-    _new()
-    entry.async_on_unload(games.async_add_listener(_new))
+    _sync()
+    entry.async_on_unload(games.async_add_listener(_sync))
 
 
 def _art(base: str, state: dict[str, Any]) -> str | None:

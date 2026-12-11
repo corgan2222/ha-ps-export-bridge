@@ -7,6 +7,8 @@
   on, reload the integration.
 - The GTA VI sensors are named "GTA VI - ..." ("GTA VI - Completion", "GTA VI - Vehicles (of 200)"); their
   entity IDs stay as they are.
+- A game that is no longer among the games the payload sends loses its entity after three minutes. It used to stay
+  as "Game cusa00556", without name and picture.
 
 ## 0.8.0
 
