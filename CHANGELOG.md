@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- GTA VI completion on the direct way: twelve sensors (completion, story, optional tasks, gang operations,
+  robberies and fencing, activities and collecting, discovery, vehicles, weapons, animals, play time, money earned),
+  when the payload's measurement `gta6` is on (payload 0.49.0 or newer). After switching it on, reload the integration.
+
 ## 0.7.1
 
 - Texts say PS5 instead of console.
