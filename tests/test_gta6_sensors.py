@@ -65,3 +65,28 @@ async def test_no_gta6_sensors_without_the_measurement(hass: HomeAssistant) -> N
     made = await _sensors(hass, {"temperature": 61.0})
     assert f"sensor.{DOMAIN}_temperature" in made
     assert not [entity_id for entity_id in made if "gta6" in entity_id]
+
+
+async def test_gta6_detail_sensors_with_both_measurements_on(hass: HomeAssistant) -> None:
+    """The other 29 lines of the checklist come with the payload's measurement gta6_details."""
+    details = {r.key: n for n, r in enumerate(sensor.GTA6_DETAIL_READINGS)}
+    made = await _sensors(hass, {**GTA6, **details})
+    assert len(details) == 29
+    assert {key: made[f"sensor.{DOMAIN}_{key}"].native_value for key in details} == details
+    assert made[f"sensor.{DOMAIN}_gta6_narcotics_fenced"].native_unit_of_measurement == "$"
+    assert made[f"sensor.{DOMAIN}_gta6_flamingos_or_playlists_1"].native_unit_of_measurement == "%"
+    assert made[f"sensor.{DOMAIN}_gta6_stunts"].name == "GTA VI - Stunts (of 300)"
+
+
+async def test_no_gta6_detail_sensors_with_the_basic_values_only(hass: HomeAssistant) -> None:
+    made = await _sensors(hass, dict(GTA6))
+    assert f"sensor.{DOMAIN}_gta6_overall" in made
+    assert f"sensor.{DOMAIN}_gta6_bank_jobs" not in made
+
+
+async def test_gta6_detail_sensors_of_one_group_only(hass: HomeAssistant) -> None:
+    """With one group switched on, only that group's lines become sensors."""
+    made = await _sensors(hass, {**GTA6, "gta6_stunts": 2, "gta6_hoops": 1})
+    assert made[f"sensor.{DOMAIN}_gta6_stunts"].native_value == 2
+    assert made[f"sensor.{DOMAIN}_gta6_overall"].name == "GTA VI - Completion"
+    assert f"sensor.{DOMAIN}_gta6_bank_jobs" not in made

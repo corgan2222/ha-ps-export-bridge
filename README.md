@@ -69,11 +69,16 @@ robberies and fencing, activities and collecting, discovery (percent), optional 
 1. On the payload's web page, switch on the measurement **gta6** under *Measurements* (payload 0.49.0 or newer). It is
    off by default.
 2. Reload this integration once, so it adds the twelve sensors.
+3. For every line of the checklist (bank jobs, stunts, basketball hoops and so on, 29 more sensors), switch on
+   the groups you want under **Games** as well (tasks, exploration, activities; payload 0.50.0 or newer) and reload
+   once more.
 
 Over MQTT the sensors come by themselves. While the game does not run or still loads they are *Unknown*. Only GTA VI
 `PPSA38500` version 01.002.001 is known to the payload.
 
 <p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/gta6-completion.png?v=0.8.0-20261211" width="900" alt="The same values on the payload's web page" /></p>
+
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/gta6-lines.png?v=0.9.0-20261211" width="900" alt="Every line of the checklist, in five groups, on the payload's web page" /></p>
 
 ## 🧭 MQTT or this integration?
 
@@ -290,7 +295,7 @@ actions:
 | PlayStation Network account: level, trophies, PS Plus, online, friends online, unread chats | sensor |
 | Game art, Latest screenshot, Captures (how many screenshots and videos) | image, sensor |
 | Free space on the internal, extended and USB storage, Uptime, IP address | sensor |
-| GTA VI completion, story, optional tasks, gang operations, robberies and fencing, activities and collecting, discovery, vehicles, weapons, animals, play time, money earned (`sensor.ps_export_bridge_gta6_…`, with the payload's measurement `gta6`) | sensor |
+| GTA VI - Completion, Story, Optional tasks, Gang operations, Robberies and fencing, Activities and collecting, Discovery, Vehicles, Weapons, Animals, Play time, Money earned (`sensor.ps_export_bridge_gta6_…`, with the payload's measurement `gta6`); 29 more for the other lines of the checklist, with the payload's switches per group | sensor |
 | PS5 (`media_player.ps_export_bridge_console`) | media_player |
 | Game to start, Start game, Rest mode, Power off | select, button |
 | Notification on the TV | notify |
