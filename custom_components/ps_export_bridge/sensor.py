@@ -57,6 +57,21 @@ READINGS = [
     Reading("game_id", "Game title ID", icon="mdi:identifier", numeric=False),
     Reading("ip_address", "IP address", icon="mdi:ip-network", numeric=False),
 ]
+# GTA VI's completion: only when the payload sends it (its measurement "gta6" is on). Names as over MQTT.
+GTA6_READINGS = [
+    Reading("gta6_overall", "GTA VI completion", PERCENTAGE, icon="mdi:progress-check"),
+    Reading("gta6_story", "GTA VI story", PERCENTAGE, icon="mdi:book-open-variant"),
+    Reading("gta6_optional_tasks", "GTA VI optional tasks (of 100)", icon="mdi:checkbox-marked-outline"),
+    Reading("gta6_gang_operations", "GTA VI gang operations (of 39)", icon="mdi:account-group"),
+    Reading("gta6_robberies", "GTA VI robberies and fencing", PERCENTAGE, icon="mdi:safe"),
+    Reading("gta6_activities", "GTA VI activities and collecting", PERCENTAGE, icon="mdi:map-marker-star"),
+    Reading("gta6_discovery", "GTA VI discovery", PERCENTAGE, icon="mdi:compass"),
+    Reading("gta6_vehicles", "GTA VI vehicles (of 200)", icon="mdi:car-sports"),
+    Reading("gta6_weapons", "GTA VI weapons (of 50)", icon="mdi:pistol"),
+    Reading("gta6_animals", "GTA VI animals (of 100)", icon="mdi:paw"),
+    Reading("gta6_play_time", "GTA VI play time", UnitOfTime.HOURS, SensorDeviceClass.DURATION),
+    Reading("gta6_money_earned", "GTA VI money earned", "$", icon="mdi:cash-multiple"),
+]
 # The drive's size goes along as the attribute "total", as over MQTT.
 TOTALS = {"free_space": "size_space", "free_ext": "size_ext", "free_usb": "size_usb"}
 
@@ -67,6 +82,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
     add([CapturesSensor(data.captures, entry)])
     if data.coordinator is not None:
         add(Ps5Sensor(data.coordinator, entry, r) for r in READINGS)
+        # The switch is read once: after turning the measurement on, reload the integration.
+        if "gta6_state" in (data.coordinator.data or {}).get("readings", {}):
+            add(Ps5Sensor(data.coordinator, entry, r) for r in GTA6_READINGS)
         add(
             [
                 ExtrasSensor(
