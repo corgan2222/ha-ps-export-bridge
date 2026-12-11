@@ -69,6 +69,9 @@ robberies and fencing, activities and collecting, discovery (percent), optional 
 1. On the payload's web page, switch on the measurement **gta6** under *Measurements* (payload 0.49.0 or newer). It is
    off by default.
 2. Reload this integration once, so it adds the twelve sensors.
+3. For every line of the checklist (bank jobs, stunts, basketball hoops and so on, 29 more sensors), switch on
+   the groups you want under **Games** as well (tasks, exploration, activities; payload 0.50.0 or newer) and reload
+   once more.
 
 Over MQTT the sensors come by themselves. While the game does not run or still loads they are *Unknown*. Only GTA VI
 `PPSA38500` version 01.002.001 is known to the payload.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- GTA VI completion, every line: 29 more sensors for the other lines of the game's checklist (bank jobs, stunts,
+  basketball hoops, ...), one switch per group on the payload (tasks, exploration, activities; payload 0.50.0 or newer). After switching one
+  on, reload the integration.
+- The GTA VI sensors are named "GTA VI - ..." ("GTA VI - Completion", "GTA VI - Vehicles (of 200)"); their
+  entity IDs stay as they are.
+
 ## 0.8.0
 
 - GTA VI completion on the direct way: twelve sensors (completion, story, optional tasks, gang operations,
