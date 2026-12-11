@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - GTA VI completion on the direct way: twelve sensors (completion, story, optional tasks, gang operations,
   robberies and fencing, activities and collecting, discovery, vehicles, weapons, animals, play time, money earned),

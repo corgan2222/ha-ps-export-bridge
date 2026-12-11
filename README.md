@@ -30,6 +30,7 @@ PS5 and turns what it measures into Home Assistant entities, on a device called 
 - 🌡️ **Live values**: temperatures, power, fan, CPU load, GPU clock, frame rate, free space.
 - 🎮 **Games and play time**: what runs, for how long, one entity per game.
 - 🏆 **Trophies**: progress, the latest trophy, a history, and your PlayStation Network account.
+- 🗺️ **GTA VI completion**: the game's own 100 % checklist as twelve sensors, while GTA VI runs.
 - 📸 **Screenshots and videos** in the media browser, sorted by game, with a real thumbnail per video.
 - 📺 **A media player** with the running game, its picture and the games as sources.
 - 🌙 **Waking from rest mode**, rest mode, power off, starting a game, notifications on the TV.
@@ -58,6 +59,21 @@ icon and the number of files. A click plays a video or opens a screenshot; nothi
     <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/media-videos.jpg?v=0.7.0-20261207" alt="Videos by game in the media browser" /></td>
   </tr>
 </table>
+
+## 🗺️ GTA VI completion
+
+While GTA VI runs, the payload can read the game's own 100 % checklist and send it along: overall completion, story,
+robberies and fencing, activities and collecting, discovery (percent), optional tasks (of 100), gang operations (of
+39), vehicles (of 200), weapons (of 50), animals (of 100), play time (hours) and money earned ($).
+
+1. On the payload's web page, switch on the measurement **gta6** under *Measurements* (payload 0.49.0 or newer). It is
+   off by default.
+2. Reload this integration once, so it adds the twelve sensors.
+
+Over MQTT the sensors come by themselves. While the game does not run or still loads they are *Unknown*. Only GTA VI
+`PPSA38500` version 01.002.001 is known to the payload.
+
+<p align="center"><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/gta6-completion.png?v=0.8.0-20261211" width="900" alt="The same values on the payload's web page" /></p>
 
 ## 🧭 MQTT or this integration?
 
@@ -274,6 +290,7 @@ actions:
 | PlayStation Network account: level, trophies, PS Plus, online, friends online, unread chats | sensor |
 | Game art, Latest screenshot, Captures (how many screenshots and videos) | image, sensor |
 | Free space on the internal, extended and USB storage, Uptime, IP address | sensor |
+| GTA VI completion, story, optional tasks, gang operations, robberies and fencing, activities and collecting, discovery, vehicles, weapons, animals, play time, money earned (`sensor.ps_export_bridge_gta6_…`, with the payload's measurement `gta6`) | sensor |
 | PS5 (`media_player.ps_export_bridge_console`) | media_player |
 | Game to start, Start game, Rest mode, Power off | select, button |
 | Notification on the TV | notify |
