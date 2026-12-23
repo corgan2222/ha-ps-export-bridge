@@ -2,3 +2,6 @@ pytest-homeassistant-custom-component==0.13.375
 # Home Assistant's ffmpeg component (a dependency in the manifest) imports it; the version is the one that
 # Home Assistant version pinned by the line above requires.
 ha-ffmpeg==3.2.2
+# The test package patches a function of it that newer versions no longer have; also the version which that
+# Home Assistant requires. All three move together.
+habluetooth==7.1.2
