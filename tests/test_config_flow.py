@@ -72,13 +72,41 @@ def _zeroconf(host: str = HOST, properties: dict | None = None) -> ZeroconfServi
     )
 
 
+async def _ps5_form(hass: HomeAssistant) -> dict:
+    """The form for a PS5, by way of the menu."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["ps5", "pc"]
+    return await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "ps5"})
+
+
 # The user step.
 
 
-async def test_user_success(hass: HomeAssistant) -> None:
+async def test_a_pc_needs_nothing_and_comes_once(hass: HomeAssistant) -> None:
+    """GTA VI on a PC: one choice makes the entry, and the menu is not shown again."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "pc"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert (result["title"], result["data"], result["options"]) == ("GTA VI", {"kind": "game"}, {"shared": True})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "ps5")
+
+
+async def test_the_game_has_options_of_its_own(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, version=2, unique_id="gta6", data={"kind": "game"}, options={"shared": True})
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["step_id"] == "game"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"shared": False})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options == {"shared": False}
+
+
+async def test_user_success(hass: HomeAssistant) -> None:
+    result = await _ps5_form(hass)
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "user"
+    assert result["step_id"] == "ps5"
     assert result["errors"] == {}
 
     with patch(PAIR, return_value=PAIRED) as paired:
@@ -100,7 +128,7 @@ async def test_user_success(hass: HomeAssistant) -> None:
 
 async def test_user_default_port_and_host_as_id(hass: HomeAssistant) -> None:
     """An answer without port and console ID: the default port, and the address keeps the entry unique."""
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await _ps5_form(hass)
     with patch(PAIR, return_value={"token": TOKEN}):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_HOST: HOST, CONF_CODE: "123456"}
@@ -115,13 +143,13 @@ async def test_user_default_port_and_host_as_id(hass: HomeAssistant) -> None:
     ("reason", "field"), [("cannot_connect", "base"), ("invalid_code", CONF_CODE), ("too_old", CONF_CODE)]
 )
 async def test_user_error_then_success(hass: HomeAssistant, reason: str, field: str) -> None:
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await _ps5_form(hass)
     with patch(PAIR, side_effect=PairError(reason)):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_HOST: HOST, CONF_CODE: "000000"}
         )
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "user"
+    assert result["step_id"] == "ps5"
     assert result["errors"] == {field: reason}
 
     with patch(PAIR, return_value=PAIRED):
@@ -135,7 +163,7 @@ async def test_user_error_then_success(hass: HomeAssistant, reason: str, field: 
 
 async def test_user_already_configured_updates_entry(hass: HomeAssistant) -> None:
     entry = _entry(hass)
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await _ps5_form(hass)
     with patch(PAIR, return_value={"token": "new", "port": 9171, "console_id": CONSOLE_ID}):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_HOST: NEW_HOST, CONF_CODE: "123456"}

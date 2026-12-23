@@ -4,6 +4,14 @@
     "step": {
       "user": {
         "title": "PS Export Bridge",
+        "description": "What do you want to add?",
+        "menu_options": {
+          "ps5": "A PS5 with PS Export Bridge",
+          "pc": "GTA VI on a PC (with the mod Vice Lights)"
+        }
+      },
+      "ps5": {
+        "title": "PS Export Bridge",
         "description": "Type the PS5's address and the six-digit code PS Export Bridge's web page shows under \"Connect to Home Assistant\" → PS Export Bridge integration.",
         "data": {
           "host": "PS5 address",
@@ -41,7 +49,7 @@
       "too_old": "PS Export Bridge on the PS5 is older than 0.48 and cannot pair. Update it first."
     },
     "abort": {
-      "already_configured": "This PS5 is already set up.",
+      "already_configured": "This is already set up.",
       "not_ps_export_bridge": "This is not PS Export Bridge.",
       "reauth_successful": "Paired again.",
       "wrong_console": "That code came from another PS5."
@@ -64,6 +72,16 @@
           "pin": "On the PS5: Settings → System → Remote Play → turn Remote Play on → Link Device. Type the 8 digits shown there; the PIN works a few minutes. The integration pairs and keeps the credential below."
         },
         "description": "The PlayStation Network account comes from PS Export Bridge when its account box is connected, else from Home Assistant's PlayStation Network integration while it runs (its NPSSO is taken over and handed to PS Export Bridge, nothing to enter here), else from the NPSSO below. To get one: sign in at {psn_url} in your browser, then open {ssocookie_url} and copy the 64 characters after \"npsso\". It works like a password for the account and stays in this integration's settings."
+      },
+      "game": {
+        "title": "GTA VI",
+        "description": "Your progress in GTA VI has one device, filled by the machine you played on last.",
+        "data": {
+          "shared": "PS5 and PC play the same saved game"
+        },
+        "data_description": {
+          "shared": "Off: every machine gets a device of its own. Switch it off when you play different saved games, or the values jump back and forth. Switching it on again removes the additional devices."
+        }
       }
     },
     "error": {
@@ -71,6 +89,24 @@
       "npsso_refused": "Sony refused the NPSSO: {error}",
       "credential_format": "Neither a decimal credential nor a 16-character RegistKey.",
       "pin_failed": "Pairing failed: {error}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "gta6_playing_on": {
+        "state": {
+          "ps5": "PS5",
+          "pc": "PC",
+          "none": "Not running"
+        }
+      },
+      "gta6_character": {
+        "state": {
+          "jason": "Jason",
+          "lucia": "Lucia",
+          "other": "Somebody else"
+        }
+      }
     }
   },
   "services": {

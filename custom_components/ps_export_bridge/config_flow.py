@@ -1,7 +1,7 @@
 """Set up a console: Home Assistant finds it by itself (zeroconf, the payload announces _ps-bridge._tcp), or the user
 types
 its address; either way the six-digit code from the payload's web page pairs it, and the payload hands over the
-token."""
+token. GTA VI on a PC is an entry too (game.py): nothing to enter, the PC signs in to Home Assistant itself."""
 
 from __future__ import annotations
 
@@ -17,7 +17,20 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .account import borrowed_npsso
-from .const import CONF_CONSOLE_ID, CONF_CREDENTIAL, CONF_DIRECT, CONF_NPSSO, CONF_TOKEN, DEFAULT_PORT, DOMAIN, WEB_PORT
+from .const import (
+    CONF_CONSOLE_ID,
+    CONF_CREDENTIAL,
+    CONF_DIRECT,
+    CONF_KIND,
+    CONF_NPSSO,
+    CONF_SHARED,
+    CONF_TOKEN,
+    DEFAULT_PORT,
+    DOMAIN,
+    KIND_GAME,
+    WEB_PORT,
+)
+from .game import game_entry, is_game, ps5_entries
 from .psn import PsnClient, PsnError, npsso_valid
 from .remoteplay import RegisterError, register
 from .titles import wake_credential
@@ -63,9 +76,9 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(entry: ConfigEntry) -> Ps5OptionsFlow:
+    def async_get_options_flow(entry: ConfigEntry) -> Ps5OptionsFlow | GameOptionsFlow:
         """The settings that can change later."""
-        return Ps5OptionsFlow()
+        return GameOptionsFlow() if is_game(entry) else Ps5OptionsFlow()
 
     async def async_step_zeroconf(self, info: ZeroconfServiceInfo) -> ConfigFlowResult:
         """The payload announced itself; the console's ID keeps it one entry, its address follows it."""
@@ -121,6 +134,23 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """By hand: a PS5, or GTA VI on a PC while there is no entry for the game."""
+        if game_entry(self.hass) is None:
+            return self.async_show_menu(step_id="user", menu_options=["ps5", "pc"])
+        return await self.async_step_ps5()
+
+    async def async_step_pc(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The game's entry. Several PS5s had values of their own before there was one, and keep them."""
+        await self.async_set_unique_id("gta6")
+        self._abort_if_unique_id_configured()
+        shared = len(ps5_entries(self.hass)) < 2
+        return self.async_create_entry(title="GTA VI", data={CONF_KIND: KIND_GAME}, options={CONF_SHARED: shared})
+
+    async def async_step_import(self, _data: dict[str, Any]) -> ConfigFlowResult:
+        """A PS5 sent values of the game (Game.hear_ps5)."""
+        return await self.async_step_pc()
+
+    async def async_step_ps5(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """By hand: the address and the code."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -131,7 +161,7 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {vol.Required(CONF_HOST, default=(user_input or {}).get(CONF_HOST, "")): str, vol.Required(CONF_CODE): str}
         )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="ps5", data_schema=schema, errors=errors)
 
     async def _create(self, host: str | None, code: str) -> ConfigFlowResult:
         data = await pair(self.hass, host or "", code)
@@ -149,6 +179,23 @@ class Ps5ConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_CONSOLE_ID: console_id,
                 CONF_DIRECT: True,
             },
+        )
+
+
+class GameOptionsFlow(OptionsFlowWithReload):
+    """Whether all machines play the same saved game."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Home Assistant starts here; the step has a name of its own for its texts."""
+        return await self.async_step_game()
+
+    async def async_step_game(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The one switch."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        shared = self.config_entry.options.get(CONF_SHARED, True)
+        return self.async_show_form(
+            step_id="game", data_schema=vol.Schema({vol.Required(CONF_SHARED, default=shared): bool})
         )
 
 
