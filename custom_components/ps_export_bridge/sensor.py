@@ -25,7 +25,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import Ps5ConfigEntry
 from .const import PREFIX
 from .entity import Ps5Entity, device_info, prefix_of
-from .game import DATA_GAME, PC, SIGNAL, Game, GameEntity, LiveEntity, is_game
+from .game import DATA_GAME, PC, SIGNAL, Game, GameEntity, LiveEntity, PcEntity, is_game
+from .pc import NAME, PC_PREFIX
 
 
 @dataclass(frozen=True)
@@ -136,6 +137,10 @@ LIVE_READINGS = [
 ]
 # The drive's size goes along as the attribute "total", as over MQTT.
 TOTALS = {"free_space": "size_space", "free_ext": "size_ext", "free_usb": "size_usb"}
+# What the PC may tell of itself: a PS5's values. The play time is counted here.
+PLAY_TIME = {"play_run", "play_today", "play_total"}
+MACHINE = {r.key: r for r in READINGS if r.numeric and r.key not in PLAY_TIME}
+MACHINE_KEYS = frozenset({*MACHINE, *TOTALS.values()})
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCallback) -> None:
@@ -191,6 +196,15 @@ def _setup_game(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCall
             if (reading.key in game.live or f"{slot}_{reading.key}" in known) and (slot, reading.key) not in made:
                 made.add((slot, reading.key))
                 new.append(LiveSensor(game, slot, reading))
+        if game.pc.last_played:
+            for key, pc_reading in ((r.key, r) for r in READINGS):
+                if key in MACHINE:
+                    wanted = key in game.pc.readings or f"{PC_PREFIX}_{key}" in known
+                else:
+                    wanted = key == "game" or key in PLAY_TIME
+                if wanted and (PC, key) not in made:
+                    made.add((PC, key))
+                    new.append(PcSensor(game, pc_reading))
         if new:
             add(new)
 
@@ -230,6 +244,42 @@ class LiveSensor(LiveEntity, GameSensor):
     @property
     def native_value(self) -> Any:
         return self.game.live.get(self.key)
+
+
+class PcSensor(PcEntity, SensorEntity):
+    """One value of the PC."""
+
+    def __init__(self, game: Game, reading: Reading) -> None:
+        super().__init__(game, reading.key, reading.name, "sensor")
+        self._attr_native_unit_of_measurement = reading.unit
+        self._attr_device_class = reading.device_class
+        self._attr_icon = reading.icon
+        if reading.numeric:
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def available(self) -> bool:
+        """What the PC measures is there only while the game runs."""
+        return self.key not in MACHINE or self.key in self.game.pc.readings
+
+    @property
+    def native_value(self) -> Any:
+        pc = self.game.pc
+        if self.key == "game":
+            return NAME if pc.running else None
+        if self.key == "play_run":
+            return pc.minutes_run
+        if self.key == "play_today":
+            return pc.minutes_today
+        if self.key == "play_total":  # as the game counts it for the saved game
+            slot = self.game.slots.get(self.game.slot_of(PC))
+            return slot.values.get("gta6_play_time") if slot else None
+        return pc.readings.get(self.key)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        total = self.game.pc.readings.get(TOTALS.get(self.key, ""))
+        return {"total": total} if total else None
 
 
 class PlayingOn(GameEntity, SensorEntity):

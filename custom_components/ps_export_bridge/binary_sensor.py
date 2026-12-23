@@ -10,13 +10,13 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import Ps5ConfigEntry
 from .entity import Ps5Entity
-from .game import DATA_GAME, PC, SIGNAL, Game, LiveEntity, is_game
+from .game import DATA_GAME, PC, SIGNAL, Game, LiveEntity, PcEntity, is_game
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCallback) -> None:
     """The game's values, or for a PS5 on the direct way whether a game runs."""
     if is_game(entry):
-        game, made = hass.data[DATA_GAME], []
+        game, made, runs = hass.data[DATA_GAME], [], []
 
         @callback
         def look() -> None:
@@ -24,6 +24,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
             if game.live and not made:
                 made.extend(GameState(game, *state) for state in STATES)
                 add(made)
+            if game.pc.last_played and not runs:
+                runs.append(PcRunning(game))
+                add(runs)
 
         look()
         entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL, look))
@@ -54,6 +57,19 @@ class GameState(LiveEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         return self.game.live.get(self.key)
+
+
+class PcRunning(PcEntity, BinarySensorEntity):
+    """On while GTA VI runs on the PC."""
+
+    _attr_icon = "mdi:gamepad-variant"
+
+    def __init__(self, game: Game) -> None:
+        super().__init__(game, "game_running", "Game running", "binary_sensor")
+
+    @property
+    def is_on(self) -> bool:
+        return self.game.pc.running
 
 
 class GameRunning(Ps5Entity, BinarySensorEntity):

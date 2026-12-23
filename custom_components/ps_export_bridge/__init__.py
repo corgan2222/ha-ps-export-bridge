@@ -66,7 +66,7 @@ PLATFORMS = [
     Platform.EVENT,
     Platform.MEDIA_PLAYER,
 ]
-GAME_PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
+GAME_PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.IMAGE]
 
 
 @dataclass
@@ -92,11 +92,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     _register_actions(hass)
     hass.http.register_view(MediaProxyView(hass))
     hass.http.register_view(RelayView(hass))
-    from .sensor import PROGRESS  # here, since the platforms import this module
+    from .sensor import MACHINE_KEYS, PROGRESS  # here, since the platforms import this module
 
     hass.data[DATA_GAME] = game = Game(hass)
     await game.load()
-    hass.http.register_view(GameView(hass, frozenset(PROGRESS)))
+    hass.http.register_view(GameView(hass, frozenset(PROGRESS), MACHINE_KEYS))
     await _serve_cards(hass)
     return True
 

@@ -220,11 +220,11 @@ async def test_saved_games_apart(hass: HomeAssistant) -> None:
     assert _state(hass, f"sensor.{DOMAIN}_pc_gta6_wanted") == "1"
     devices = dr.async_get(hass)
     names = lambda: {d.name for d in dr.async_entries_for_config_entry(devices, entry.entry_id)}  # noqa: E731
-    assert names() == {"GTA VI", "GTA VI (PC)"}
+    assert names() == {"GTA VI", "GTA VI (PC)", "PC"}
     hass.config_entries.async_update_entry(entry, options={"shared": True})
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert names() == {"GTA VI"}
+    assert names() == {"GTA VI", "PC"}
     assert _state(hass, f"sensor.{DOMAIN}_pc_gta6_overall") is None
 
 
@@ -244,3 +244,67 @@ async def test_values_outlast_a_restart(hass: HomeAssistant, hass_storage) -> No
 
 def test_every_line_of_the_checklist() -> None:
     assert len(sensor.PROGRESS) == 41
+
+
+async def test_the_pc_has_the_entities_of_a_ps5(hass: HomeAssistant, freezer) -> None:
+    """The cards find a machine by binary_sensor.<prefix>_game_running and read the rest beside it."""
+    await _add(hass, _game(shared=True))
+    game = hass.data[DATA_GAME]
+    pc = f"{DOMAIN}_pc"
+    assert _state(hass, f"binary_sensor.{pc}_game_running") is None  # no PC so far
+    machine = {"fps": 97, "free_space": 300, "size_space": 1000}
+    said = ("playing", {"gta6_play_time": 11.7}, {}, machine, "A graphics card")
+    game.hear_pc(*said)
+    await hass.async_block_till_done()
+    assert _state(hass, f"binary_sensor.{pc}_game_running") == "on"
+    assert _state(hass, f"sensor.{pc}_game") == "Grand Theft Auto VI"
+    assert (_state(hass, f"sensor.{pc}_fps"), _state(hass, f"sensor.{pc}_play_total")) == ("97", "11.7")
+    assert hass.states.get(f"sensor.{pc}_free_space").attributes["total"] == 1000
+    assert _state(hass, f"sensor.{pc}_temperature") is None  # this PC does not tell it
+    device_id = er.async_get(hass).async_get(f"sensor.{pc}_fps").device_id
+    device = dr.async_get(hass).async_get(device_id)
+    assert (device.name, device.model) == ("PC", "A graphics card")
+
+    for _ in range(4):
+        freezer.tick(60)
+        game.hear_pc(*said)
+    await hass.async_block_till_done()
+    assert (_state(hass, f"sensor.{pc}_play_run"), _state(hass, f"sensor.{pc}_play_today")) == ("4", "4")
+    game.hear_pc("closed", {}, {})
+    await hass.async_block_till_done()
+    assert _state(hass, f"binary_sensor.{pc}_game_running") == "off"
+    assert (_state(hass, f"sensor.{pc}_fps"), _state(hass, f"sensor.{pc}_game")) == ("unavailable", "unknown")
+    assert _state(hass, f"sensor.{pc}_play_today") == "4"
+    game.hear_pc(*said)  # started again: a new run, the day goes on
+    assert (game.pc.minutes_run, game.pc.minutes_today, game.pc.sessions) == (0, 4, 2)
+
+
+async def test_the_pc_after_a_restart(hass: HomeAssistant, hass_storage, freezer) -> None:
+    """The entities are there without a word from the PC, and a run goes on over a short silence."""
+    now = dt_util.utcnow()
+    kept = {
+        "started": (now - timedelta(minutes=30)).isoformat(),
+        "last_played": (now - timedelta(minutes=2)).isoformat(),
+        "sessions": 3,
+        "model": "A graphics card",
+        "day": dt_util.as_local(now).date().isoformat(),
+        "today": 600.0,
+    }
+    hass_storage[f"{DOMAIN}.pc"] = {"version": 1, "minor_version": 1, "key": f"{DOMAIN}.pc", "data": kept}
+    await _add(hass, _game(shared=True))
+    assert _state(hass, f"binary_sensor.{DOMAIN}_pc_game_running") == "off"
+    game = hass.data[DATA_GAME]
+    game.hear_pc("playing", {}, {})
+    assert (game.pc.minutes_run, game.pc.minutes_today, game.pc.sessions) == (30, 12, 3)
+
+
+async def test_a_pc_tells_about_itself(hass: HomeAssistant, hass_client) -> None:
+    """Only numbers this version knows get in."""
+    await _add(hass, _game(shared=True))
+    client = await hass_client()
+    machine = {"model": "x" * 300, "fps": 60, "power": "a lot", "cpu_load": True, "unheard_of": 1}
+    answer = await client.post(URL, json={"state": "playing", "machine": machine})
+    assert answer.status == 200
+    pc = hass.data[DATA_GAME].pc
+    assert (pc.readings, len(pc.model)) == ({"fps": 60}, 100)
+    assert (await client.post(URL, json={"state": "playing", "machine": []})).status == 400
