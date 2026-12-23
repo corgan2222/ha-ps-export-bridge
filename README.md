@@ -3,9 +3,10 @@
 </p>
 <h1 align="center">PS Export Bridge</h1>
 
-<p align="center"><b>The Home Assistant integration for a PS5 running the <a href="https://github.com/corgan2222/ps-export-bridge">PS Export Bridge</a> payload.</b><br>
-No MQTT broker. Found by itself, paired with a six-digit code.<br>
-Live values, games, trophies, screenshots and videos, a media player, and waking from rest mode.</p>
+<p align="center"><b>Your PS5 in Home Assistant, and GTA VI from the PS5 and from a PC.</b><br>
+<b>PS5</b> with the <a href="https://github.com/corgan2222/ps-export-bridge">PS Export Bridge</a> payload: live values, games, trophies, screenshots and videos, a media player, waking from rest mode.<br>
+<b>PC</b> with the mod <a href="https://github.com/corgan2222/vice-lights">Vice Lights</a>: your way to 100 % in GTA VI, and what happens in the game right now. No PS5 needed.<br>
+No MQTT broker.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Home%20Assistant-custom%20integration-18bcf2?logo=homeassistant&logoColor=white" alt="Home Assistant custom integration" />
@@ -25,7 +26,8 @@ Live values, games, trophies, screenshots and videos, a media player, and waking
 ## ✨ What it does
 
 The integration talks to the [PS Export Bridge](https://github.com/corgan2222/ps-export-bridge) payload on the
-PS5 and turns what it measures into Home Assistant entities, on a device called "PS5".
+PS5 and turns what it measures into Home Assistant entities, on a device called "PS5". From a PC it takes the values of
+GTA VI, on a device called "GTA VI". Use one of the two, or both.
 
 - 🌡️ **Live values**: temperatures, power, fan, CPU load, GPU clock, frame rate, free space.
 - 🎮 **Games and play time**: what runs, for how long, one entity per game.
@@ -72,9 +74,27 @@ when Home Assistant restarts. *Playing on* says where the game runs: PS5, PC or 
 
 ### From a PC
 
-The mod Vice Lights sends the values. Sign in to Home Assistant in its
-settings; it finds this integration, asks whether your values may appear here, and sets the rest up by itself. By hand:
-*Add integration* → **PS Export Bridge** → *GTA VI on a PC*. No PS5 and no payload needed.
+The mod [Vice Lights](https://github.com/corgan2222/vice-lights) 0.9.33 or newer sends the values. No PS5 and no payload
+needed.
+
+1. [Install this integration](#-installing), step 1 only.
+2. Sign in to Home Assistant in the settings of Vice Lights, on the page **Room**.
+3. Vice Lights finds the integration and asks whether your values may appear here. **Yes** sets up the rest.
+
+By hand: *Add integration* → **PS Export Bridge** → *GTA VI on a PC*.
+
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/gta6-pc-live.png?v=0.10.0-20261223" width="420" alt="GTA VI right now on a dashboard: PC, Lucia, health, engine, wanted level, speed, cash" /></td>
+    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/gta6-pc-progress.png?v=0.10.0-20261223" width="420" alt="The 100 % checklist on a dashboard: overall, story, activities, discovery and the counters" /></td>
+  </tr>
+  <tr>
+    <td align="center">What happens right now</td>
+    <td align="center">The way to 100 %</td>
+  </tr>
+</table>
+
+Both pictures show Home Assistant's own tile cards, with example values.
 
 Besides the checklist a PC tells what happens while you play: wanted level, health, character, cash, speed, engine
 condition, height above ground, rain, snow, time of day, and whether you are in a vehicle, swimming, on a parachute, on
@@ -113,6 +133,7 @@ The PS Export Bridge payload can reach Home Assistant in two ways. Both make the
 | Wake the PS5 from rest mode | ➖ | ✅ |
 | PlayStation Network data when the PS5 cannot reach Sony | ➖ | ✅ |
 | Dashboard cards brought along | ➖ | ✅ |
+| GTA VI from a PC, also without a PS5 | ➖ | ✅ |
 | Needs an MQTT broker | yes | no |
 | Entity names start with | `ps5_` | `ps_export_bridge_` |
 
@@ -122,7 +143,7 @@ Both at once works too: the entities then exist twice, under both names.
 
 You need Home Assistant 2026.3 or newer and [HACS](https://hacs.xyz/).
 
-Only GTA VI on a PC? Do step 1, then see [From a PC](#from-a-pc).
+**Only GTA VI on a PC?** Do step 1 and go on with [From a PC](#from-a-pc). The other steps are for a PS5.
 
 **0. The payload on the PS5.** The [PS Export Bridge payload](https://github.com/corgan2222/ps-export-bridge) 0.48.0 or
 newer must run on the PS5. With [Payload Manager NG](https://github.com/corgan2222/ps5-payload-manager): *Get
@@ -391,7 +412,8 @@ The config flow tests run with pytest: `pip install -r requirements_test.txt`, t
 |---|---|
 | [ps-export-bridge](https://github.com/corgan2222/ps-export-bridge) | The payload on the PS5, with its web page |
 | **ha-ps-export-bridge** (this one) | The Home Assistant integration |
-| [lovelace-ps-export-bridge-card](https://github.com/corgan2222/lovelace-ps-export-bridge-card) | The dashboard cards for both ways |
+| [lovelace-ps-export-bridge-card](https://github.com/corgan2222/lovelace-ps-export-bridge-card) | The dashboard cards for the PS5, over MQTT or this integration |
+| [vice-lights](https://github.com/corgan2222/vice-lights) | The mod for GTA VI on a PC: sends the game's values, and lights up PC and room |
 
 ## 🙏 Thanks
 
