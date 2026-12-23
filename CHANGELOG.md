@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0
+
+- GTA VI has a device of its own, filled by the PS5 and by a PC. On the PC the mod Vice Lights sends the values; no
+  PS5 and no payload is needed for that. What counts is what came last from the running game.
+- The PS5's GTA VI sensors move to the new device by themselves. Their entity IDs and their history stay.
+- Their names no longer start with "GTA VI - ": the device is called that now.
+- The progress stays when the game does not run and when Home Assistant restarts. It used to be *Unknown* then.
+- New: *Playing on* (PS5, PC or not running), and from a PC what happens right now: wanted level, health, character,
+  speed, weather and more.
+- Different saved games on PS5 and PC: an option of the entry GTA VI gives each a device of its own.
+- New GTA VI sensors come by themselves, without reloading the integration.
+
 ## 0.9.0
 
 - GTA VI completion, every line: 29 more sensors for the other lines of the game's checklist (bank jobs, stunts,
