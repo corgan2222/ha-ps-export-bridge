@@ -83,19 +83,6 @@ needed.
 
 By hand: *Add integration* → **PS Export Bridge** → *GTA VI on a PC*.
 
-<table>
-  <tr>
-    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/gta6-pc-live.png?v=0.10.0-20261223" width="420" alt="GTA VI right now on a dashboard: PC, Lucia, health, engine, wanted level, speed, cash" /></td>
-    <td><img src="https://raw.githubusercontent.com/corgan2222/ha-ps-export-bridge/main/docs/screenshots/gta6-pc-progress.png?v=0.10.0-20261223" width="420" alt="The 100 % checklist on a dashboard: overall, story, activities, discovery and the counters" /></td>
-  </tr>
-  <tr>
-    <td align="center">What happens right now</td>
-    <td align="center">The way to 100 %</td>
-  </tr>
-</table>
-
-Both pictures show Home Assistant's own tile cards, with example values.
-
 Besides the checklist a PC tells what happens while you play: wanted level, health, character, cash, speed, engine
 condition, height above ground, rain, snow, time of day, and whether you are in a vehicle, swimming, on a parachute, on
 fire, dead or paused. These are *Unavailable* while the game does not run on the PC.
