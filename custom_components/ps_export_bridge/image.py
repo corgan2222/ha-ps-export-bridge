@@ -6,6 +6,8 @@ the payload
 - image.ps_export_bridge_game_art: the running game's art;
 - image.ps_export_bridge_trophy_icon: the newest trophy's icon;
 - image.ps_export_bridge_trophy_history_1 to _10: the latest trophies, newest first.
+
+A PC has the first two for GTA VI: image.ps_export_bridge_pc_game_art and image.ps_export_bridge_pc_game_gta6.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from homeassistant.components.image import Image, ImageEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
@@ -25,6 +28,8 @@ from . import Ps5ConfigEntry
 from .const import PREFIX, WEB_PORT
 from .coordinator import headers
 from .entity import device_info, prefix_of
+from .game import DATA_GAME, PC, SIGNAL, Game, PcEntity, is_game, ps5_entries
+from .pc import NAME, Picture, hosts
 
 HISTORY_SLOTS = 10
 # Answers in a row a game must be missing from the payload's list before its entity goes (one answer a minute).
@@ -32,7 +37,19 @@ GONE_AFTER = 3
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCallback) -> None:
-    """Only for the direct way; games that appear later are added then."""
+    """The PC's, or a PS5's: only for the direct way; games that appear later are added then."""
+    if is_game(entry):
+        game, made, picture = hass.data[DATA_GAME], [], Picture(hass)
+
+        @callback
+        def look() -> None:
+            if game.pc.last_played and not made:
+                made.extend(kind(hass, game, picture) for kind in (PcArt, PcGame))
+                add(made)
+
+        look()
+        entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL, look))
+        return
     data = entry.runtime_data
     if data.coordinator is None:
         return
@@ -315,3 +332,36 @@ class ScreenshotImage(CoordinatorEntity, ImageEntity):
             except (aiohttp.ClientError, TimeoutError):
                 return None
         return self._bytes
+
+
+class PcArt(PcEntity, ImageEntity):
+    """The game's picture while it runs on a PC."""
+
+    _attr_content_type = "image/jpeg"
+
+    def __init__(self, hass: HomeAssistant, game: Game, picture: Picture, key="game_art", name="Game art") -> None:
+        PcEntity.__init__(self, game, key, name, "image")
+        ImageEntity.__init__(self, hass)
+        self._picture = picture
+        self._attr_image_last_updated = dt_util.utcnow()
+
+    async def async_image(self) -> bytes | None:
+        return await self._picture.get(hosts(ps5_entries(self.hass)))
+
+
+class PcGame(PcArt):
+    """GTA VI on the PC as one of the games: for the tables of games, and as the one played last."""
+
+    def __init__(self, hass: HomeAssistant, game: Game, picture: Picture) -> None:
+        super().__init__(hass, game, picture, "game_gta6", f"Game {NAME}")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        pc, slot = self.game.pc, self.game.slots.get(self.game.slot_of(PC))
+        return {
+            "name": NAME,
+            "platform": "PC",
+            "played_hours": slot.values.get("gta6_play_time") if slot else None,
+            "sessions": pc.sessions,
+            "last_played": pc.last_played.isoformat(timespec="seconds") if pc.last_played else None,
+        }

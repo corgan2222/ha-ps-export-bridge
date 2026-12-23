@@ -87,6 +87,17 @@ Besides the checklist a PC tells what happens while you play: wanted level, heal
 condition, height above ground, rain, snow, time of day, and whether you are in a vehicle, swimming, on a parachute, on
 fire, dead or paused. These are *Unavailable* while the game does not run on the PC.
 
+**Your PC in the dashboard cards.** With Vice Lights 0.9.34 or newer the PC is a device of its own, "PC", with the
+entities a PS5 has (`sensor.ps_export_bridge_pc_fps` and so on). Choose it as the device in any of the
+[cards](https://github.com/corgan2222/lovelace-ps-export-bridge-card):
+
+- the running game, how long it has been running, play time today and in total, sessions
+- frame rate, CPU load, uptime and free space of the game's drive
+- with an NVIDIA graphics card also its temperature, clock, power and fan
+
+What only a PS5 tells stays empty: the power of the whole machine, the CPU's and SoC's temperatures, trophies. As the
+game's picture the PC takes the one of your PS5; without a PS5 it shows a picture of our own.
+
 ### From the PS5
 
 While GTA VI runs, the payload can read the game's own 100 % checklist and send it along: overall completion, story,

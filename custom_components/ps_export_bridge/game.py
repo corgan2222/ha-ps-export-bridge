@@ -29,6 +29,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
 from .const import CONF_KIND, CONF_PREFIX, CONF_SHARED, DOMAIN, KIND_GAME, PREFIX
+from .pc import PC_PREFIX, Pc
+from .pc import device as pc_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,6 +93,7 @@ class Game:
         self.slots: dict[str, Slot] = {}
         self.live: dict[str, Any] = {}
         self.pc_state = CLOSED
+        self.pc = Pc(hass)
         self._seen: dict[str, tuple[str | None, dict[str, float]]] = {}
         self._playing: set[str] = set()  # the PS5s GTA VI runs on
         self._silence: CALLBACK_TYPE | None = None
@@ -102,6 +105,7 @@ class Game:
         """The values as last seen, from before Home Assistant started."""
         for prefix, kept in (await self._store.async_load() or {}).items():
             self.slots[prefix] = Slot(dict(kept["values"]), kept["source"])
+        await self.pc.load()
 
     @callback
     def _kept(self) -> dict[str, Any]:
@@ -117,7 +121,7 @@ class Game:
         """The saved game of a machine: "pc", or a PS5 by the start of its entity IDs."""
         if self.shared:
             return PREFIX
-        return f"{PREFIX}_{PC}" if source == PC else source
+        return PC_PREFIX if source == PC else source
 
     @property
     def playing_on(self) -> str:
@@ -166,9 +170,18 @@ class Game:
             )
 
     @callback
-    def hear_pc(self, state: str, progress: dict[str, float], live: dict[str, Any]) -> None:
-        """What a PC sent."""
+    def hear_pc(
+        self,
+        state: str,
+        progress: dict[str, float],
+        live: dict[str, Any],
+        machine: dict[str, float] | None = None,
+        model: str | None = None,
+        goodbye: bool = True,
+    ) -> None:
+        """What a PC sent, about the game and about itself."""
         self.pc_state = state
+        self.pc.hear(state != CLOSED, machine or {}, model, goodbye)
         self.live = {} if state == CLOSED else {**live, "gta6_paused": state == PAUSED}
         if progress:
             self.take(PC, "ok", progress)
@@ -180,7 +193,7 @@ class Game:
     @callback
     def _silent(self, _now=None) -> None:
         self._silence = None
-        self.hear_pc(CLOSED, {}, {})
+        self.hear_pc(CLOSED, {}, {}, goodbye=False)
 
     @callback
     def close(self) -> None:
@@ -241,7 +254,7 @@ def forget_unused(hass: HomeAssistant, entry: ConfigEntry) -> None:
         return
     devices = dr.async_get(hass)
     for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
-        if (DOMAIN, f"gta6_{PREFIX}") not in device.identifiers:
+        if not {(DOMAIN, f"gta6_{PREFIX}"), (DOMAIN, PC_PREFIX)} & device.identifiers:
             devices.async_remove_device(device.id)
 
 
@@ -274,21 +287,31 @@ class LiveEntity(GameEntity):
         return self.key in self.game.live
 
 
+class PcEntity(GameEntity):
+    """One value of the PC, named as a PS5's."""
+
+    def __init__(self, game: Game, key: str, name: str, domain: str) -> None:
+        super().__init__(game, PC_PREFIX, key, name, domain)
+        self._attr_device_info = pc_device(game)
+
+
 class GameView(HomeAssistantView):
     """/api/ps_export_bridge/game: a PC sends what happens in GTA VI, with a login of Home Assistant.
 
     GET answers {"api": 1, "ready": whether the game's entry is set up}. POST takes
-    {"state": "playing" | "paused" | "closed", "progress": {"gta6_overall": 12.1}, "live": {"gta6_wanted": 2}};
-    progress and live may be left out, and values this version does not know are ignored.
+    {"state": "playing" | "paused" | "closed", "progress": {"gta6_overall": 12.1}, "live": {"gta6_wanted": 2},
+    "machine": {"model": "...", "fps": 97, "cpu_load": 31}};
+    all but the state may be left out, and values this version does not know are ignored.
     """
 
     url = f"/api/{DOMAIN}/game"
     name = f"api:{DOMAIN}:game"
     requires_auth = True
 
-    def __init__(self, hass: HomeAssistant, progress: frozenset[str]) -> None:
+    def __init__(self, hass: HomeAssistant, progress: frozenset[str], machine: frozenset[str]) -> None:
         self.hass = hass
         self._progress = progress
+        self._machine = machine
 
     def _ready(self) -> bool:
         entry = game_entry(self.hass)
@@ -308,9 +331,10 @@ class GameView(HomeAssistantView):
             data = None
         if not isinstance(data, dict) or data.get("state") not in (PLAYING, PAUSED, CLOSED):
             return self.json_message("state must be playing, paused or closed", 400)
-        progress, live = data.get("progress", {}), data.get("live", {})
-        if not isinstance(progress, dict) or not isinstance(live, dict):
-            return self.json_message("progress and live must be objects", 400)
+        progress, live, machine = (data.get(part, {}) for part in ("progress", "live", "machine"))
+        if not all(isinstance(part, dict) for part in (progress, live, machine)):
+            return self.json_message("progress, live and machine must be objects", 400)
+        model = machine.get("model")
 
         def fits(key: str, value: Any) -> bool:
             kind = LIVE.get(key)
@@ -322,5 +346,7 @@ class GameView(HomeAssistantView):
             data["state"],
             {k: v for k, v in progress.items() if k in self._progress and number(v)},
             {k: v for k, v in live.items() if fits(k, v)},
+            {k: v for k, v in machine.items() if k in self._machine and number(v)},
+            model[:100] if isinstance(model, str) else None,
         )
         return self.json({"ok": True})
