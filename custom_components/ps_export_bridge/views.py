@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import DOMAIN
+from .game import is_game
 
 # What is taken over from the console's answer.
 PASSED_HEADERS = ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges")
@@ -102,6 +103,7 @@ class MediaProxyView(HomeAssistantView):
             entry is None
             or entry.domain != DOMAIN
             or entry.state is not ConfigEntryState.LOADED
+            or is_game(entry)
             or kind not in ("file", "thumb")
             or ".." in path
         ):

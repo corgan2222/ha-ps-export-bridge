@@ -4,6 +4,14 @@
     "step": {
       "user": {
         "title": "PS Export Bridge",
+        "description": "Was möchtest du hinzufügen?",
+        "menu_options": {
+          "ps5": "Eine PS5 mit PS Export Bridge",
+          "pc": "GTA VI auf einem PC (mit der Mod Vice Lights)"
+        }
+      },
+      "ps5": {
+        "title": "PS Export Bridge",
         "description": "Adresse der PS5 und den sechsstelligen Code eingeben, den die Webseite von PS Export Bridge unter \"Connect to Home Assistant\" → PS Export Bridge integration zeigt.",
         "data": {
           "host": "Adresse der PS5",
@@ -41,7 +49,7 @@
       "too_old": "PS Export Bridge auf der PS5 ist älter als 0.48 und kann nicht koppeln. Erst aktualisieren."
     },
     "abort": {
-      "already_configured": "Diese PS5 ist schon eingerichtet.",
+      "already_configured": "Das ist schon eingerichtet.",
       "not_ps_export_bridge": "Das ist nicht PS Export Bridge.",
       "reauth_successful": "Neu gekoppelt.",
       "wrong_console": "Dieser Code stammt von einer anderen PS5."
@@ -64,6 +72,16 @@
           "pin": "Auf der PS5: Einstellungen → System → Remote Play → Remote Play aktivieren → Gerät verknüpfen. Die 8 Ziffern von dort eintragen; die PIN gilt einige Minuten. Die Integration koppelt und speichert die Credential unten."
         },
         "description": "Das PlayStation-Network-Konto kommt von PS Export Bridge, wenn dort der Konto-Kasten verbunden ist, sonst aus der PlayStation-Network-Integration von Home Assistant, solange sie läuft (ihr NPSSO wird übernommen und an PS Export Bridge weitergegeben, hier ist nichts einzutragen), sonst über das NPSSO unten. So bekommst du es: im Browser bei {psn_url} anmelden, dann {ssocookie_url} öffnen und die 64 Zeichen nach \"npsso\" kopieren. Es wirkt wie ein Passwort für das Konto und bleibt in den Einstellungen dieser Integration."
+      },
+      "game": {
+        "title": "GTA VI",
+        "description": "Dein Fortschritt in GTA VI hat ein Gerät. Es zeigt den Stand von dort, wo du zuletzt gespielt hast.",
+        "data": {
+          "shared": "PS5 und PC spielen denselben Spielstand"
+        },
+        "data_description": {
+          "shared": "Aus: PS5 und PC bekommen je ein eigenes Gerät. Schalte es aus, wenn du verschiedene Spielstände hast, sonst springen die Werte hin und her. Beim Einschalten verschwinden die zusätzlichen Geräte wieder."
+        }
       }
     },
     "error": {
@@ -71,6 +89,24 @@
       "npsso_refused": "Sony lehnt das NPSSO ab: {error}",
       "credential_format": "Weder eine dezimale Credential noch ein 16-stelliger RegistKey.",
       "pin_failed": "Kopplung fehlgeschlagen: {error}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "gta6_playing_on": {
+        "state": {
+          "ps5": "PS5",
+          "pc": "PC",
+          "none": "Läuft nicht"
+        }
+      },
+      "gta6_character": {
+        "state": {
+          "jason": "Jason",
+          "lucia": "Lucia",
+          "other": "Jemand anderes"
+        }
+      }
     }
   },
   "services": {

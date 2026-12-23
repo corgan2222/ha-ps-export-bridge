@@ -11,16 +11,21 @@ from homeassistant.const import (
     PERCENTAGE,
     UnitOfFrequency,
     UnitOfInformation,
+    UnitOfLength,
     UnitOfPower,
+    UnitOfSpeed,
     UnitOfTemperature,
     UnitOfTime,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import Ps5ConfigEntry
 from .const import PREFIX
 from .entity import Ps5Entity, device_info, prefix_of
+from .game import DATA_GAME, PC, SIGNAL, Game, GameEntity, LiveEntity, is_game
 
 
 @dataclass(frozen=True)
@@ -57,77 +62,91 @@ READINGS = [
     Reading("game_id", "Game title ID", icon="mdi:identifier", numeric=False),
     Reading("ip_address", "IP address", icon="mdi:ip-network", numeric=False),
 ]
-# GTA VI's completion: only when the payload sends it (its measurement "gta6" is on). Names as over MQTT.
+# GTA VI's completion, on the game's own device (game.py): a PS5 sends it with its measurement "gta6" on, a PC with
+# Vice Lights.
 GTA6_READINGS = [
-    Reading("gta6_overall", "GTA VI - Completion", PERCENTAGE, icon="mdi:progress-check"),
-    Reading("gta6_story", "GTA VI - Story", PERCENTAGE, icon="mdi:book-open-variant"),
-    Reading("gta6_optional_tasks", "GTA VI - Optional tasks (of 100)", icon="mdi:checkbox-marked-outline"),
-    Reading("gta6_gang_operations", "GTA VI - Gang operations (of 39)", icon="mdi:account-group"),
-    Reading("gta6_robberies", "GTA VI - Robberies and fencing", PERCENTAGE, icon="mdi:safe"),
-    Reading("gta6_activities", "GTA VI - Activities and collecting", PERCENTAGE, icon="mdi:map-marker-star"),
-    Reading("gta6_discovery", "GTA VI - Discovery", PERCENTAGE, icon="mdi:compass"),
-    Reading("gta6_vehicles", "GTA VI - Vehicles (of 200)", icon="mdi:car-sports"),
-    Reading("gta6_weapons", "GTA VI - Weapons (of 50)", icon="mdi:pistol"),
-    Reading("gta6_animals", "GTA VI - Animals (of 100)", icon="mdi:paw"),
-    Reading("gta6_play_time", "GTA VI - Play time", UnitOfTime.HOURS, SensorDeviceClass.DURATION),
-    Reading("gta6_money_earned", "GTA VI - Money earned", "$", icon="mdi:cash-multiple"),
+    Reading("gta6_overall", "Completion", PERCENTAGE, icon="mdi:progress-check"),
+    Reading("gta6_story", "Story", PERCENTAGE, icon="mdi:book-open-variant"),
+    Reading("gta6_optional_tasks", "Optional tasks (of 100)", icon="mdi:checkbox-marked-outline"),
+    Reading("gta6_gang_operations", "Gang operations (of 39)", icon="mdi:account-group"),
+    Reading("gta6_robberies", "Robberies and fencing", PERCENTAGE, icon="mdi:safe"),
+    Reading("gta6_activities", "Activities and collecting", PERCENTAGE, icon="mdi:map-marker-star"),
+    Reading("gta6_discovery", "Discovery", PERCENTAGE, icon="mdi:compass"),
+    Reading("gta6_vehicles", "Vehicles (of 200)", icon="mdi:car-sports"),
+    Reading("gta6_weapons", "Weapons (of 50)", icon="mdi:pistol"),
+    Reading("gta6_animals", "Animals (of 100)", icon="mdi:paw"),
+    Reading("gta6_play_time", "Play time", UnitOfTime.HOURS, SensorDeviceClass.DURATION),
+    Reading("gta6_money_earned", "Money earned", "$", icon="mdi:cash-multiple"),
 ]
 # The other 29 lines of the checklist: each group has a switch of its own on the payload (payload 0.50.0).
 GTA6_DETAIL_READINGS = [
-    Reading("gta6_bank_jobs", "GTA VI - Bank jobs (of 22)", icon="mdi:map-marker-star"),
-    Reading("gta6_payday_loans", "GTA VI - Payday loan jobs (of 7)", icon="mdi:map-marker-star"),
-    Reading("gta6_smash_n_grabs", "GTA VI - Smash 'n' grabs (of 34)", icon="mdi:map-marker-star"),
-    Reading("gta6_stick_ups", "GTA VI - Stick ups (of 50)", icon="mdi:map-marker-star"),
-    Reading("gta6_narcotics_fenced", "GTA VI - Narcotics fenced", "$", icon="mdi:cash-multiple"),
-    Reading("gta6_jewelry_fenced", "GTA VI - Jewelry fenced", "$", icon="mdi:cash-multiple"),
-    Reading("gta6_marked_bills_fenced", "GTA VI - Marked bills fenced", "$", icon="mdi:cash-multiple"),
-    Reading("gta6_vaults", "GTA VI - Vaults hit (of 8)", icon="mdi:map-marker-star"),
-    Reading("gta6_vehicles_fenced", "GTA VI - Vehicles fenced", "$", icon="mdi:cash-multiple"),
-    Reading("gta6_kenton_sets", "GTA VI - Kenton sets (of 5)", icon="mdi:map-marker-star"),
-    Reading("gta6_card_sets", "GTA VI - Collectible card sets (of 15)", icon="mdi:map-marker-star"),
-    Reading("gta6_waink", "GTA VI - WAiNK locations (of 100)", icon="mdi:map-marker-star"),
-    Reading("gta6_underwater", "GTA VI - Underwater discoveries (of 33)", icon="mdi:map-marker-star"),
-    Reading("gta6_magazines", "GTA VI - Magazines, books and comics (of 30)", icon="mdi:map-marker-star"),
-    Reading("gta6_meditation", "GTA VI - Meditation spots (of 15)", icon="mdi:map-marker-star"),
+    Reading("gta6_bank_jobs", "Bank jobs (of 22)", icon="mdi:map-marker-star"),
+    Reading("gta6_payday_loans", "Payday loan jobs (of 7)", icon="mdi:map-marker-star"),
+    Reading("gta6_smash_n_grabs", "Smash 'n' grabs (of 34)", icon="mdi:map-marker-star"),
+    Reading("gta6_stick_ups", "Stick ups (of 50)", icon="mdi:map-marker-star"),
+    Reading("gta6_narcotics_fenced", "Narcotics fenced", "$", icon="mdi:cash-multiple"),
+    Reading("gta6_jewelry_fenced", "Jewelry fenced", "$", icon="mdi:cash-multiple"),
+    Reading("gta6_marked_bills_fenced", "Marked bills fenced", "$", icon="mdi:cash-multiple"),
+    Reading("gta6_vaults", "Vaults hit (of 8)", icon="mdi:map-marker-star"),
+    Reading("gta6_vehicles_fenced", "Vehicles fenced", "$", icon="mdi:cash-multiple"),
+    Reading("gta6_kenton_sets", "Kenton sets (of 5)", icon="mdi:map-marker-star"),
+    Reading("gta6_card_sets", "Collectible card sets (of 15)", icon="mdi:map-marker-star"),
+    Reading("gta6_waink", "WAiNK locations (of 100)", icon="mdi:map-marker-star"),
+    Reading("gta6_underwater", "Underwater discoveries (of 33)", icon="mdi:map-marker-star"),
+    Reading("gta6_magazines", "Magazines, books and comics (of 30)", icon="mdi:map-marker-star"),
+    Reading("gta6_meditation", "Meditation spots (of 15)", icon="mdi:map-marker-star"),
     Reading(
         "gta6_flamingos_or_playlists_1",
-        "GTA VI - Cocaine flamingos or unique playlists (1)",
+        "Cocaine flamingos or unique playlists (1)",
         PERCENTAGE,
         icon="mdi:map-marker-star",
     ),
     Reading(
         "gta6_flamingos_or_playlists_2",
-        "GTA VI - Cocaine flamingos or unique playlists (2)",
+        "Cocaine flamingos or unique playlists (2)",
         PERCENTAGE,
         icon="mdi:map-marker-star",
     ),
-    Reading("gta6_styles", "GTA VI - Discovered styles (of 70)", icon="mdi:map-marker-star"),
-    Reading("gta6_races", "GTA VI - Unique races won (of 30)", icon="mdi:map-marker-star"),
-    Reading("gta6_race_challenges", "GTA VI - Race challenge gold medals (of 10)", icon="mdi:map-marker-star"),
-    Reading("gta6_shooting_ranges", "GTA VI - Shooting range gold medals (of 42)", icon="mdi:map-marker-star"),
-    Reading("gta6_video_games", "GTA VI - Video games played (of 4)", icon="mdi:map-marker-star"),
-    Reading("gta6_pool", "GTA VI - Pool opponents defeated (of 5)", icon="mdi:map-marker-star"),
-    Reading("gta6_mini_golf", "GTA VI - Mini golf locations (of 2)", icon="mdi:map-marker-star"),
-    Reading("gta6_hoops", "GTA VI - Basketball hoops (of 90)", icon="mdi:map-marker-star"),
-    Reading("gta6_drone_trials", "GTA VI - Drone time trials (of 42)", icon="mdi:map-marker-star"),
-    Reading("gta6_stunts", "GTA VI - Stunts (of 300)", icon="mdi:map-marker-star"),
-    Reading("gta6_challenges", "GTA VI - Challenges (of 70)", icon="mdi:map-marker-star"),
-    Reading("gta6_bret_decks", "GTA VI - Bret's target decks (of 15)", icon="mdi:map-marker-star"),
+    Reading("gta6_styles", "Discovered styles (of 70)", icon="mdi:map-marker-star"),
+    Reading("gta6_races", "Unique races won (of 30)", icon="mdi:map-marker-star"),
+    Reading("gta6_race_challenges", "Race challenge gold medals (of 10)", icon="mdi:map-marker-star"),
+    Reading("gta6_shooting_ranges", "Shooting range gold medals (of 42)", icon="mdi:map-marker-star"),
+    Reading("gta6_video_games", "Video games played (of 4)", icon="mdi:map-marker-star"),
+    Reading("gta6_pool", "Pool opponents defeated (of 5)", icon="mdi:map-marker-star"),
+    Reading("gta6_mini_golf", "Mini golf locations (of 2)", icon="mdi:map-marker-star"),
+    Reading("gta6_hoops", "Basketball hoops (of 90)", icon="mdi:map-marker-star"),
+    Reading("gta6_drone_trials", "Drone time trials (of 42)", icon="mdi:map-marker-star"),
+    Reading("gta6_stunts", "Stunts (of 300)", icon="mdi:map-marker-star"),
+    Reading("gta6_challenges", "Challenges (of 70)", icon="mdi:map-marker-star"),
+    Reading("gta6_bret_decks", "Bret's target decks (of 15)", icon="mdi:map-marker-star"),
+]
+PROGRESS = {r.key: r for r in GTA6_READINGS + GTA6_DETAIL_READINGS}
+# What a PC tells while GTA VI runs on it.
+LIVE_READINGS = [
+    Reading("gta6_wanted", "Wanted level", icon="mdi:star"),
+    Reading("gta6_health", "Health", PERCENTAGE, icon="mdi:heart"),
+    Reading("gta6_character", "Character", icon="mdi:account", numeric=False),
+    Reading("gta6_cash", "Cash", "$", icon="mdi:cash"),
+    Reading("gta6_speed", "Speed", UnitOfSpeed.KILOMETERS_PER_HOUR, SensorDeviceClass.SPEED),
+    Reading("gta6_engine", "Engine condition", PERCENTAGE, icon="mdi:engine"),
+    Reading("gta6_height", "Height above ground", UnitOfLength.METERS, SensorDeviceClass.DISTANCE),
+    Reading("gta6_rain", "Rain", PERCENTAGE, icon="mdi:weather-rainy"),
+    Reading("gta6_snow", "Snow", PERCENTAGE, icon="mdi:weather-snowy"),
+    Reading("gta6_time", "Time of day", icon="mdi:clock-outline", numeric=False),
 ]
 # The drive's size goes along as the attribute "total", as over MQTT.
 TOTALS = {"free_space": "size_space", "free_ext": "size_ext", "free_usb": "size_usb"}
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCallback) -> None:
-    """Only for the direct way."""
+    """The game's values, or for a PS5 on the direct way its own."""
+    if is_game(entry):
+        _setup_game(hass, entry, add)
+        return
     data = entry.runtime_data
     add([CapturesSensor(data.captures, entry)])
     if data.coordinator is not None:
         add(Ps5Sensor(data.coordinator, entry, r) for r in READINGS)
-        # A GTA VI sensor is made when the payload sends its value: the measurement "gta6" for the first twelve, a
-        # group's own switch for the other lines. Read once: after turning one on, reload the integration.
-        sent = (data.coordinator.data or {}).get("readings", {})
-        add(Ps5Sensor(data.coordinator, entry, r) for r in GTA6_READINGS + GTA6_DETAIL_READINGS if r.key in sent)
         add(
             [
                 ExtrasSensor(
@@ -149,6 +168,84 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry, add: Add
             add([TrophyGamesSensor(data.games, entry)])
     if data.account is not None:
         add([AccountSensor(data.account, entry)])
+
+
+def _setup_game(hass: HomeAssistant, entry: Ps5ConfigEntry, add: AddEntitiesCallback) -> None:
+    """A sensor for each value a machine sent once, now or later."""
+    game = hass.data[DATA_GAME]
+    registry = er.async_get(hass)
+    known = {e.unique_id for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
+    made: set[tuple[str, str]] = set()
+
+    @callback
+    def look() -> None:
+        new: list[GameEntity] = []
+        for slot in {PREFIX} if game.shared else {PREFIX, *game.slots}:
+            values = game.slots[slot].values if slot in game.slots else {}
+            for key, reading in PROGRESS.items():
+                if (key in values or f"{slot}_{key}" in known) and (slot, key) not in made:
+                    made.add((slot, key))
+                    new.append(ProgressSensor(game, slot, reading))
+        slot = game.slot_of(PC)
+        for reading in LIVE_READINGS:
+            if (reading.key in game.live or f"{slot}_{reading.key}" in known) and (slot, reading.key) not in made:
+                made.add((slot, reading.key))
+                new.append(LiveSensor(game, slot, reading))
+        if new:
+            add(new)
+
+    add([PlayingOn(game)])
+    look()
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL, look))
+
+
+class GameSensor(GameEntity, SensorEntity):
+    """What the game's sensors share."""
+
+    def __init__(self, game: Game, slot: str, reading: Reading) -> None:
+        super().__init__(game, slot, reading.key, reading.name, "sensor")
+        self._attr_native_unit_of_measurement = reading.unit
+        self._attr_device_class = reading.device_class
+        self._attr_icon = reading.icon
+        if reading.numeric:
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+        if reading.key == "gta6_character":
+            self._attr_translation_key = reading.key
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = ["jason", "lucia", "other"]
+
+
+class ProgressSensor(GameSensor):
+    """One line of the progress. Keeps its last value while the game is closed."""
+
+    @property
+    def native_value(self) -> float | None:
+        kept = self.game.slots.get(self.slot)
+        return kept.values.get(self.key) if kept else None
+
+
+class LiveSensor(LiveEntity, GameSensor):
+    """What happens in the game right now."""
+
+    @property
+    def native_value(self) -> Any:
+        return self.game.live.get(self.key)
+
+
+class PlayingOn(GameEntity, SensorEntity):
+    """The machine GTA VI runs on."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_translation_key = "gta6_playing_on"
+    _attr_icon = "mdi:controller"
+
+    def __init__(self, game: Game) -> None:
+        super().__init__(game, PREFIX, "gta6_playing_on", "Playing on", "sensor")
+        self._attr_options = ["ps5", PC, "none"]
+
+    @property
+    def native_value(self) -> str:
+        return self.game.playing_on
 
 
 class Ps5Sensor(Ps5Entity, SensorEntity):

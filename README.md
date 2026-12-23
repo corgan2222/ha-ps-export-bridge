@@ -30,7 +30,8 @@ PS5 and turns what it measures into Home Assistant entities, on a device called 
 - 🌡️ **Live values**: temperatures, power, fan, CPU load, GPU clock, frame rate, free space.
 - 🎮 **Games and play time**: what runs, for how long, one entity per game.
 - 🏆 **Trophies**: progress, the latest trophy, a history, and your PlayStation Network account.
-- 🗺️ **GTA VI completion**: the game's own 100 % checklist as twelve sensors, while GTA VI runs.
+- 🗺️ **GTA VI**: the game's own 100 % checklist on a device of its own, from the PS5 and from a PC, and on a PC what
+  happens in the game right now. Also works without a PS5.
 - 📸 **Screenshots and videos** in the media browser, sorted by game, with a real thumbnail per video.
 - 📺 **A media player** with the running game, its picture and the games as sources.
 - 🌙 **Waking from rest mode**, rest mode, power off, starting a game, notifications on the TV.
@@ -60,7 +61,26 @@ icon and the number of files. A click plays a video or opens a screenshot; nothi
   </tr>
 </table>
 
-## 🗺️ GTA VI completion
+## 🗺️ GTA VI
+
+A saved game can be played on the PS5 and on a PC in turn, so it has a device of its own, "GTA VI". Both machines fill
+the same sensors; what counts is what came last from the running game. The values stay when the machines are off and
+when Home Assistant restarts. *Playing on* says where the game runs: PS5, PC or not at all.
+
+**Different saved games on PS5 and PC?** *Settings → Devices & services → PS Export Bridge*, the entry **GTA VI**,
+**Configure**: switch off *PS5 and PC play the same saved game*, and each gets a device of its own.
+
+### From a PC
+
+The mod Vice Lights sends the values. Sign in to Home Assistant in its
+settings; it finds this integration, asks whether your values may appear here, and sets the rest up by itself. By hand:
+*Add integration* → **PS Export Bridge** → *GTA VI on a PC*. No PS5 and no payload needed.
+
+Besides the checklist a PC tells what happens while you play: wanted level, health, character, cash, speed, engine
+condition, height above ground, rain, snow, time of day, and whether you are in a vehicle, swimming, on a parachute, on
+fire, dead or paused. These are *Unavailable* while the game does not run on the PC.
+
+### From the PS5
 
 While GTA VI runs, the payload can read the game's own 100 % checklist and send it along: overall completion, story,
 robberies and fencing, activities and collecting, discovery (percent), optional tasks (of 100), gang operations (of
@@ -68,10 +88,9 @@ robberies and fencing, activities and collecting, discovery (percent), optional 
 
 1. On the payload's web page, switch on the measurement **gta6** under *Measurements* (payload 0.49.0 or newer). It is
    off by default.
-2. Reload this integration once, so it adds the twelve sensors.
+2. The device "GTA VI" and its twelve sensors come by themselves.
 3. For every line of the checklist (bank jobs, stunts, basketball hoops and so on, 29 more sensors), switch on
-   the groups you want under **Games** as well (tasks, exploration, activities; payload 0.50.0 or newer) and reload
-   once more.
+   the groups you want under **Games** as well (tasks, exploration, activities; payload 0.50.0 or newer).
 
 Over MQTT the sensors come by themselves. While the game does not run or still loads they are *Unknown*. Only GTA VI
 `PPSA38500` version 01.002.001 is known to the payload.
@@ -102,6 +121,8 @@ Both at once works too: the entities then exist twice, under both names.
 ## 📥 Installing
 
 You need Home Assistant 2026.3 or newer and [HACS](https://hacs.xyz/).
+
+Only GTA VI on a PC? Do step 1, then see [From a PC](#from-a-pc).
 
 **0. The payload on the PS5.** The [PS Export Bridge payload](https://github.com/corgan2222/ps-export-bridge) 0.48.0 or
 newer must run on the PS5. With [Payload Manager NG](https://github.com/corgan2222/ps5-payload-manager): *Get
@@ -295,7 +316,8 @@ actions:
 | PlayStation Network account: level, trophies, PS Plus, online, friends online, unread chats | sensor |
 | Game art, Latest screenshot, Captures (how many screenshots and videos) | image, sensor |
 | Free space on the internal, extended and USB storage, Uptime, IP address | sensor |
-| GTA VI - Completion, Story, Optional tasks, Gang operations, Robberies and fencing, Activities and collecting, Discovery, Vehicles, Weapons, Animals, Play time, Money earned (`sensor.ps_export_bridge_gta6_…`, with the payload's measurement `gta6`); 29 more for the other lines of the checklist, with the payload's switches per group | sensor |
+| On the device "GTA VI": Completion, Story, Optional tasks, Gang operations, Robberies and fencing, Activities and collecting, Discovery, Vehicles, Weapons, Animals, Play time, Money earned (`sensor.ps_export_bridge_gta6_…`, from a PS5 with the payload's measurement `gta6`, or from a PC); 29 more for the other lines of the checklist; Playing on | sensor |
+| From GTA VI on a PC: Wanted level, Health, Character, Cash, Speed, Engine condition, Height above ground, Rain, Snow, Time of day; In a vehicle, Swimming, Parachute, On fire, Dead, Paused | sensor, binary_sensor |
 | PS5 (`media_player.ps_export_bridge_console`) | media_player |
 | Game to start, Start game, Rest mode, Power off | select, button |
 | Notification on the TV | notify |
@@ -346,6 +368,7 @@ settings. The media player's attribute `power_state` tells `on`, `rest_mode` and
 - The integration and the PS5 talk inside your home network, unencrypted, as is usual there.
 - Pairing gives the integration a token; screenshots and videos are fetched with it and passed through Home
   Assistant, so the PS5's address never reaches a browser.
+- A PC sends the values of GTA VI with a sign-in of Home Assistant, to Home Assistant only.
 - The relay to Sony takes requests from your PS5 only (its token) and passes them to Sony's servers only.
 - The NPSSO and the Remote Play credential work like passwords. They stay in the integration's settings.
 

@@ -23,7 +23,7 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -46,6 +46,7 @@ from .coordinator import (
     get_json,
     headers,
 )
+from .game import DATA_GAME, Game, GameView, adopt, forget_unused, has_old, is_game, ps5_entries
 from .names import choose_prefixes
 from .views import MediaProxyView, RelayView
 
@@ -65,6 +66,7 @@ PLATFORMS = [
     Platform.EVENT,
     Platform.MEDIA_PLAYER,
 ]
+GAME_PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
 
 @dataclass
@@ -90,12 +92,23 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     _register_actions(hass)
     hass.http.register_view(MediaProxyView(hass))
     hass.http.register_view(RelayView(hass))
+    from .sensor import PROGRESS  # here, since the platforms import this module
+
+    hass.data[DATA_GAME] = game = Game(hass)
+    await game.load()
+    hass.http.register_view(GameView(hass, frozenset(PROGRESS)))
     await _serve_cards(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
-    """Set up one console."""
+    """Set up one console, or the game."""
+    if is_game(entry):
+        adopt(hass, entry)
+        forget_unused(hass, entry)
+        await hass.config_entries.async_forward_entry_setups(entry, GAME_PLATFORMS)
+        entry.async_on_unload(hass.data[DATA_GAME].close)
+        return True
     _keep_prefix(hass, entry)
     prefix = entry.data[CONF_PREFIX]
     host = entry.data[CONF_HOST]
@@ -153,6 +166,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
 
     entry.async_on_unload(async_track_time_interval(hass, offer_again, timedelta(minutes=2)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if coordinator is not None:
+        # The game's values go to its own device (game.py).
+        @callback
+        def pass_on() -> None:
+            hass.data[DATA_GAME].hear_ps5(prefix, coordinator.data if coordinator.last_update_success else None)
+
+        entry.async_on_unload(coordinator.async_add_listener(pass_on))
+        entry.async_on_unload(lambda: hass.data[DATA_GAME].hear_ps5(prefix, None))
+        pass_on()
+        if has_old(hass, entry):
+            hass.data[DATA_GAME].make_entry()  # its sensors move, also while the PS5 is off
     return True
 
 
@@ -163,7 +187,7 @@ def _keep_prefix(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
     if entry.data.get(CONF_PREFIX):
         return
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
+        ps5_entries(hass),
         key=lambda e: (getattr(e, "created_at", None) is None, getattr(e, "created_at", None) or 0, e.entry_id),
     )
     chosen = choose_prefixes(
@@ -174,6 +198,8 @@ def _keep_prefix(hass: HomeAssistant, entry: Ps5ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: Ps5ConfigEntry) -> bool:
     """Unload one console; the payload forgets the relay, which no longer answers for it."""
+    if is_game(entry):
+        return await hass.config_entries.async_unload_platforms(entry, GAME_PLATFORMS)
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     await _offer_relay(hass, entry, withdraw=True)
@@ -217,7 +243,7 @@ def _register_actions(hass: HomeAssistant) -> None:
     """ps_export_bridge.start_game: a game or app by name or title ID, on one console or the only one."""
 
     async def start_game(call: ServiceCall) -> ServiceResponse:
-        entries = [e for e in hass.config_entries.async_loaded_entries(DOMAIN)]
+        entries = [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if not is_game(e)]
         wanted = call.data.get("console")
         if wanted:
             entries = [e for e in entries if wanted in (e.entry_id, e.data.get(CONF_HOST), e.title)]

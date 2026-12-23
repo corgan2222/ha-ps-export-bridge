@@ -1,16 +1,26 @@
-"""The direct way's GTA VI sensors: made only when the payload sends the values, named as over MQTT."""
+"""GTA VI's own device: filled by a PS5 and by a PC, and the sensors a PS5 had before move to it."""
 
-from types import SimpleNamespace
+from collections.abc import Generator
+from datetime import timedelta
+from unittest.mock import patch
 
+import pytest
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.ps_export_bridge import sensor
 from custom_components.ps_export_bridge.const import DOMAIN
+from custom_components.ps_export_bridge.game import DATA_GAME
 
 # The members of /api/state's "readings" as a payload 0.49.0 sent them with GTA VI running.
 GTA6 = {
     "gta6_state": "ok",
+    "gta6_installed": True,
     "gta6_overall": 12.12,
     "gta6_story": 15.84,
     "gta6_optional_tasks": 25,
@@ -24,69 +34,213 @@ GTA6 = {
     "gta6_play_time": 11.7,
     "gta6_money_earned": 12779,
 }
+OVERALL = "sensor.ps_export_bridge_gta6_overall"
+PLAYING_ON = "sensor.ps_export_bridge_gta6_playing_on"
+URL = "/api/ps_export_bridge/game"
 
 
-async def _sensors(hass: HomeAssistant, readings: dict) -> dict[str, sensor.Ps5Sensor]:
-    """What sensor.async_setup_entry adds for a console on the direct way with these readings."""
-    entry = MockConfigEntry(domain=DOMAIN, unique_id="5f3a9c21", data={"host": "192.0.2.10", "prefix": DOMAIN})
+@pytest.fixture(autouse=True)
+def skip_dependencies(hass: HomeAssistant) -> None:
+    """As in conftest.py, but http is there for real: the PC talks to it."""
+    hass.config.components.update({"ffmpeg", "frontend", "media_source"})
+
+
+class Ps5:
+    """Answers in place of a PS5; None: it is off."""
+
+    readings: dict | None = None
+
+    async def get_json(self, _hass, _host, path, _timeout=10):
+        if path != "/api/state" or self.readings is None:
+            raise UpdateFailed("off")
+        return {"console": {"id": "5f3a9c21"}, "readings": dict(self.readings)}
+
+
+@pytest.fixture(autouse=True)
+def no_setup() -> Generator[Ps5]:
+    """In place of conftest.py's: the entries are set up for real, only the network is not there."""
+    ps5 = Ps5()
+    base = "custom_components.ps_export_bridge"
+
+    async def nothing(*_args, **_more) -> None:
+        return None
+
+    with (
+        patch(f"{base}._serve_cards", nothing),
+        patch(f"{base}._offer_relay", nothing),
+        patch(f"{base}.coordinator.get_json", ps5.get_json),
+        patch(f"{base}.PLATFORMS", ["sensor", "binary_sensor"]),
+        patch(f"{base}.AccountCoordinator.async_refresh", nothing),
+        patch(f"{base}.CapturesCoordinator._async_update_data", side_effect=UpdateFailed("off")),
+    ):
+        yield ps5
+
+
+async def _add(hass: HomeAssistant, entry: MockConfigEntry) -> MockConfigEntry:
     entry.add_to_hass(hass)
-    coordinator = SimpleNamespace(data={"console": {}, "readings": readings}, host="192.0.2.10")
-    entry.runtime_data = SimpleNamespace(
-        coordinator=coordinator,
-        captures=SimpleNamespace(data={}),
-        extras=SimpleNamespace(data={}),
-        games=None,
-        account=None,
+    assert await async_setup_component(hass, "http", {})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def _ps5(console_id: str = "5f3a9c21", **more) -> MockConfigEntry:
+    data = {"host": "192.0.2.10", "port": 9162, "token": "t", "console_id": console_id, "direct": True, **more}
+    return MockConfigEntry(domain=DOMAIN, version=2, unique_id=console_id, data=data)
+
+
+def _game(**options) -> MockConfigEntry:
+    return MockConfigEntry(domain=DOMAIN, version=2, unique_id="gta6", data={"kind": "game"}, options=options)
+
+
+async def _ask(hass: HomeAssistant, seconds: int = 11) -> None:
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
+    await hass.async_block_till_done()
+
+
+def _state(hass: HomeAssistant, entity_id: str) -> str | None:
+    state = hass.states.get(entity_id)
+    return state.state if state else None
+
+
+async def test_a_ps5_makes_the_device(hass: HomeAssistant, no_setup: Ps5) -> None:
+    """The first values make the game's entry; the sensors follow, and keep their values when the PS5 goes off."""
+    no_setup.readings = {"temperature": 61.0, **GTA6}
+    await _add(hass, _ps5())
+    entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("kind") == "game"]
+    assert [e.title for e in entries] == ["GTA VI"]
+    for key, value in GTA6.items():
+        if key not in ("gta6_state", "gta6_installed"):
+            assert float(_state(hass, f"sensor.{DOMAIN}_{key}")) == value
+    assert hass.states.get(OVERALL).attributes["unit_of_measurement"] == "%"
+    assert hass.states.get(OVERALL).name == "GTA VI Completion"
+    assert _state(hass, "sensor.ps_export_bridge_temperature") == "61.0"
+    assert _state(hass, PLAYING_ON) == "ps5"
+    assert _state(hass, f"sensor.{DOMAIN}_gta6_bank_jobs") is None  # its group is off
+    assert _state(hass, f"sensor.{DOMAIN}_gta6_wanted") is None  # only a PC tells it
+
+    no_setup.readings["gta6_stunts"] = 2  # switched on later: no reload needed
+    await _ask(hass)
+    assert _state(hass, f"sensor.{DOMAIN}_gta6_stunts") == "2"
+
+    no_setup.readings = None
+    await _ask(hass, 30)
+    assert _state(hass, "sensor.ps_export_bridge_temperature") == "unavailable"
+    assert (_state(hass, OVERALL), _state(hass, PLAYING_ON)) == ("12.12", "none")
+
+
+async def test_no_device_without_the_measurement(hass: HomeAssistant, no_setup: Ps5) -> None:
+    no_setup.readings = {"temperature": 61.0, "gta6_installed": True}
+    await _add(hass, _ps5())
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+async def test_the_sensors_of_the_ps5_move(hass: HomeAssistant) -> None:
+    """From before 0.10.0: same entity ID, also one the user chose, on the new device, though the PS5 is off."""
+    ps5 = _ps5(prefix=DOMAIN)
+    ps5.add_to_hass(hass)
+    registry = er.async_get(hass)
+    for key in ("gta6_overall", "gta6_stunts", "temperature"):
+        registry.async_get_or_create(
+            "sensor", DOMAIN, f"5f3a9c21_{DOMAIN}_{key}", config_entry=ps5, suggested_object_id=f"{DOMAIN}_{key}"
+        )
+    registry.async_update_entity(f"sensor.{DOMAIN}_gta6_stunts", new_entity_id="sensor.my_stunts")
+    assert await async_setup_component(hass, "http", {})
+    assert await hass.config_entries.async_setup(ps5.entry_id)  # makes the game's entry by itself
+    await hass.async_block_till_done()
+    [game] = [e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("kind") == "game"]
+    [device] = dr.async_entries_for_config_entry(dr.async_get(hass), game.entry_id)
+    assert device.name == "GTA VI"
+    for entity_id in (OVERALL, "sensor.my_stunts"):
+        moved = registry.async_get(entity_id)
+        assert (moved.config_entry_id, moved.device_id) == (game.entry_id, device.id)
+        assert _state(hass, entity_id) == "unknown"
+    assert registry.async_get(f"sensor.{DOMAIN}_temperature").config_entry_id == ps5.entry_id
+
+
+async def test_a_pc_sends(hass: HomeAssistant, hass_client, hass_client_no_auth) -> None:
+    await _add(hass, _game(shared=True))
+    assert (await (await hass_client_no_auth()).post(URL, json={"state": "playing"})).status == 401
+    client = await hass_client()
+    assert await (await client.get(URL)).json() == {"api": 1, "ready": True}
+    live = {"gta6_wanted": 3, "gta6_character": "lucia", "gta6_in_vehicle": True, "gta6_speed": "fast", "else": 1}
+    answer = await client.post(
+        URL, json={"state": "playing", "progress": {"gta6_overall": 12.5, "other": 1}, "live": live}
     )
-    added: list = []
-    await sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
-    return {e.entity_id: e for e in added if isinstance(e, sensor.Ps5Sensor)}
+    assert answer.status == 200
+    await hass.async_block_till_done()
+    assert (_state(hass, OVERALL), _state(hass, PLAYING_ON)) == ("12.5", "pc")
+    assert _state(hass, f"sensor.{DOMAIN}_gta6_wanted") == "3"
+    assert _state(hass, f"sensor.{DOMAIN}_gta6_character") == "lucia"
+    assert _state(hass, f"binary_sensor.{DOMAIN}_gta6_in_vehicle") == "on"
+    assert _state(hass, f"binary_sensor.{DOMAIN}_gta6_paused") == "off"
+    assert _state(hass, f"sensor.{DOMAIN}_gta6_speed") is None  # not a number
+    assert "other" not in hass.data[DATA_GAME].slots[DOMAIN].values
+
+    for wrong in ("text", [], {"state": "?"}, {"state": "playing", "live": []}):
+        assert (await client.post(URL, json=wrong)).status == 400
+
+    await _ask(hass, 60)  # nothing more came: the PC crashed, or its network is gone
+    assert (_state(hass, OVERALL), _state(hass, PLAYING_ON)) == ("12.5", "none")
+    assert _state(hass, f"sensor.{DOMAIN}_gta6_wanted") == "unavailable"
 
 
-async def test_gta6_sensors_with_the_measurement_on(hass: HomeAssistant) -> None:
-    made = await _sensors(hass, {"temperature": 61.0, **GTA6})
-    values = {key: made[f"sensor.{DOMAIN}_{key}"].native_value for key in GTA6 if key != "gta6_state"}
-    assert values == {key: value for key, value in GTA6.items() if key != "gta6_state"}
-    assert len(values) == 12
-    assert made[f"sensor.{DOMAIN}_gta6_overall"].native_unit_of_measurement == "%"
-    assert made[f"sensor.{DOMAIN}_gta6_play_time"].native_unit_of_measurement == "h"
+async def test_not_ready_without_the_entry(hass: HomeAssistant, hass_client, no_setup: Ps5) -> None:
+    await _add(hass, _ps5())
+    client = await hass_client()
+    assert await (await client.get(URL)).json() == {"api": 1, "ready": False}
+    assert (await client.post(URL, json={"state": "playing"})).status == 409
 
 
-async def test_gta6_sensors_follow_the_payload(hass: HomeAssistant) -> None:
-    """A later answer changes the value; a value the payload sends as null reads as unknown."""
-    made = await _sensors(hass, dict(GTA6))
-    overall = made[f"sensor.{DOMAIN}_gta6_overall"]
-    overall.coordinator.data["readings"].update({"gta6_overall": 12.93, "gta6_play_time": None})
-    assert overall.native_value == 12.93
-    assert made[f"sensor.{DOMAIN}_gta6_play_time"].native_value is None
+async def test_the_newest_values_win(hass: HomeAssistant, no_setup: Ps5) -> None:
+    await _add(hass, _game(shared=True))
+    game = hass.data[DATA_GAME]
+    overall = lambda: game.slots[DOMAIN].values["gta6_overall"]  # noqa: E731
+    game.take(DOMAIN, "ok", {"gta6_overall": 10, "gta6_stunts": 1})
+    game.take("pc", "ok", {"gta6_overall": 11})
+    assert game.slots[DOMAIN].values == {"gta6_overall": 11, "gta6_stunts": 1}
+    game.take(DOMAIN, "ok", {"gta6_overall": 10, "gta6_stunts": 1})  # left idle on the PS5: nothing new
+    game.take(DOMAIN, "saved", {"gta6_overall": 10, "gta6_stunts": 1})  # only switched on
+    game.take(DOMAIN, "loading", {"gta6_overall": 10, "gta6_stunts": 1})
+    assert overall() == 11
+    game.take(DOMAIN, "ok", {"gta6_overall": 11.5, "gta6_stunts": 1})  # played on
+    assert overall() == 11.5
+    game.take(DOMAIN, "saved", {"gta6_overall": 11.6})  # its own last ones, which Home Assistant missed
+    assert overall() == 11.6
 
 
-async def test_no_gta6_sensors_without_the_measurement(hass: HomeAssistant) -> None:
-    made = await _sensors(hass, {"temperature": 61.0})
-    assert f"sensor.{DOMAIN}_temperature" in made
-    assert not [entity_id for entity_id in made if "gta6" in entity_id]
+async def test_saved_games_apart(hass: HomeAssistant) -> None:
+    """Every machine has a device then; shared again, only one is left."""
+    entry = await _add(hass, _game(shared=False))
+    game = hass.data[DATA_GAME]
+    game.take(DOMAIN, "ok", {"gta6_overall": 10})
+    game.hear_pc("playing", {"gta6_overall": 50}, {"gta6_wanted": 1})
+    await hass.async_block_till_done()
+    assert (_state(hass, OVERALL), _state(hass, f"sensor.{DOMAIN}_pc_gta6_overall")) == ("10", "50")
+    assert _state(hass, f"sensor.{DOMAIN}_pc_gta6_wanted") == "1"
+    devices = dr.async_get(hass)
+    names = lambda: {d.name for d in dr.async_entries_for_config_entry(devices, entry.entry_id)}  # noqa: E731
+    assert names() == {"GTA VI", "GTA VI (PC)"}
+    hass.config_entries.async_update_entry(entry, options={"shared": True})
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert names() == {"GTA VI"}
+    assert _state(hass, f"sensor.{DOMAIN}_pc_gta6_overall") is None
 
 
-async def test_gta6_detail_sensors_with_both_measurements_on(hass: HomeAssistant) -> None:
-    """The other 29 lines of the checklist come with the payload's measurement gta6_details."""
-    details = {r.key: n for n, r in enumerate(sensor.GTA6_DETAIL_READINGS)}
-    made = await _sensors(hass, {**GTA6, **details})
-    assert len(details) == 29
-    assert {key: made[f"sensor.{DOMAIN}_{key}"].native_value for key in details} == details
-    assert made[f"sensor.{DOMAIN}_gta6_narcotics_fenced"].native_unit_of_measurement == "$"
-    assert made[f"sensor.{DOMAIN}_gta6_flamingos_or_playlists_1"].native_unit_of_measurement == "%"
-    assert made[f"sensor.{DOMAIN}_gta6_stunts"].name == "GTA VI - Stunts (of 300)"
+async def test_values_outlast_a_restart(hass: HomeAssistant, hass_storage) -> None:
+    hass_storage[f"{DOMAIN}.game"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{DOMAIN}.game",
+        "data": {DOMAIN: {"values": {"gta6_overall": 33.3}, "source": "pc"}},
+    }
+    await _add(hass, _game(shared=True))
+    assert _state(hass, OVERALL) == "33.3"
+    hass.data[DATA_GAME].take("pc", "ok", {"gta6_overall": 34})
+    await _ask(hass, 40)
+    assert hass_storage[f"{DOMAIN}.game"]["data"][DOMAIN]["values"] == {"gta6_overall": 34}
 
 
-async def test_no_gta6_detail_sensors_with_the_basic_values_only(hass: HomeAssistant) -> None:
-    made = await _sensors(hass, dict(GTA6))
-    assert f"sensor.{DOMAIN}_gta6_overall" in made
-    assert f"sensor.{DOMAIN}_gta6_bank_jobs" not in made
-
-
-async def test_gta6_detail_sensors_of_one_group_only(hass: HomeAssistant) -> None:
-    """With one group switched on, only that group's lines become sensors."""
-    made = await _sensors(hass, {**GTA6, "gta6_stunts": 2, "gta6_hoops": 1})
-    assert made[f"sensor.{DOMAIN}_gta6_stunts"].native_value == 2
-    assert made[f"sensor.{DOMAIN}_gta6_overall"].name == "GTA VI - Completion"
-    assert f"sensor.{DOMAIN}_gta6_bank_jobs" not in made
+def test_every_line_of_the_checklist() -> None:
+    assert len(sensor.PROGRESS) == 41
