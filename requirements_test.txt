@@ -4,4 +4,4 @@ pytest-homeassistant-custom-component==0.13.375
 ha-ffmpeg==3.2.2
 # The test package patches a function of it that newer versions no longer have; also the version which that
 # Home Assistant requires. All three move together.
-habluetooth==7.1.2
+habluetooth==10.0.1
